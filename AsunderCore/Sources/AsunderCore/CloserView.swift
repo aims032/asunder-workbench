@@ -11,8 +11,8 @@ import Foundation
 // Holding the joystick up builds CLARITY (Clarity.swift), and that clears the
 // fuzz off both beams.
 //
-// PLACEHOLDER: which voice goes on which channel (ScopeTuning.closerViewVoices).
-// The stand-in voices don't belong to anyone yet; that's Evan's to say.
+// Which voice goes on which channel is ScopeTuning.closerViewVoices. Asunder's
+// is the higher of the two stand-in voices (Evan, Dec 21).
 //
 // This file is the rules only. The app draws it (Scope/ScopeBeams.swift).
 

@@ -783,7 +783,8 @@ public enum ScopeTuning {
     // MARK: The closer view (what MARK opens, CloserView.swift)
 
     /// Which voice each beam draws: channel 1 (this reality), then channel 2
-    /// (Asunder's). PLACEHOLDER: the stand-in voices aren't anyone yet.
+    /// (Asunder's). Hers is the higher stand-in voice (Evan, Dec 21). Real
+    /// recordings will need their own voice names here.
     public static let closerViewVoices: [String] = ["voice-1", "voice-2"]
 
     /// How clear the closer view is, dead on, before you've built any CLARITY, 0
