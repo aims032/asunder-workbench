@@ -935,7 +935,8 @@ public enum BenchTuning {
 
     /// How the push grows from the dead zone out to the edge. 1 = even all the
     /// way. 2 = very gentle near the middle and quick only at the edge.
-    public static let stickCurve: Double = 2
+    /// This is for pushing up and down; tuning has its own, stickTuneCurve.
+    public static let stickCurve: Double = 1
 
     /// How fast a full sideways push tunes, in notches per second. 40 is about
     /// 5 MHz a second, so the whole band takes about a minute.
@@ -962,7 +963,7 @@ public enum BenchTuning {
     public static let clarityRiseSeconds: Double = 6
 
     /// How long a full CLARITY takes to drain once you let go (or lose the lock), in seconds.
-    public static let clarityFallSeconds: Double = 3
+    public static let clarityFallSeconds: Double = 5
 
     /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
     public static let clarityPullDownSeconds: Double = 1
@@ -981,6 +982,11 @@ public enum BenchTuning {
     /// to 1. Higher = hold the stick longer first, and her side drains faster
     /// while it's held. 0.6 is about 4 seconds of holding.
     public static let focusFromClarity: Double = 0.6
+
+    /// Once FOCUS is ready, it stays ready until CLARITY falls below this, 0 to 1.
+    /// It's the time you get to let go of the stick and press the key: about
+    /// 2 seconds here. Lower = longer. Keep it below focusFromClarity.
+    public static let focusUntilClarity: Double = 0.2
 
     /// How sharp the scope's beam is with CLARITY at zero, as a share of its
     /// full sharpness, ScopeTuning.startFocus (0 to 1). CLARITY takes it the rest of the way.

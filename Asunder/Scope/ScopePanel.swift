@@ -60,11 +60,11 @@ struct ScopePanel: View {
                         .accessibilityLabel(Self.knobSpoken(knob))
                         .accessibilityValue(keys.label(of: knob))
                     }
-                    ScopeKey(name: "FOCUS", value: focusValue, lit: clarity.state.held) {
+                    ScopeKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
                         // The lock pulse when it catches the signal, a soft tick when it doesn't.
                         if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
                     }
-                    ScopeKey(name: "TRIG", value: triggerValue, lit: trigger.action == .stop) {
+                    ScopeKey(name: "TRIG", value: triggerValue, lamp: triggerLamp) {
                         haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
                     }
                 }
@@ -74,11 +74,30 @@ struct ScopePanel: View {
         }
         .padding(8)
         .background(Color(hex: 0x1b1d1f), in: RoundedRectangle(cornerRadius: 14))
+        // A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
+        .onChange(of: clarity.canFocus) { _, ready in
+            if ready && !clarity.state.held { haptics.tick(strength: 1) }
+        }
     }
 
     /// What the FOCUS key says under its name. PLACEHOLDER words.
     private var focusValue: String {
-        clarity.state.held ? "HELD" : clarity.canFocus ? "READY" : "---"
+        if clarity.state.held { return "HELD" }
+        if clarity.canFocus { return "READY" }
+        // What's missing: a locked signal, or enough CLARITY.
+        return clarity.locked ? "HOLD UP" : "NO LOCK"
+    }
+
+    private var focusLamp: ScopeKey.Lamp {
+        clarity.state.held ? .on : clarity.canFocus ? .ready : .off
+    }
+
+    private var triggerLamp: ScopeKey.Lamp {
+        switch trigger.action {
+        case .play: return .ready
+        case .stop: return .on
+        case .nothing: return .off
+        }
     }
 
     /// What the TRIG key says under its name. PLACEHOLDER words.
@@ -119,22 +138,36 @@ struct ScopePanel: View {
     }
 }
 
-/// One key: its name, and a word or setting under it. Lit = an amber edge.
+/// One key: its name, and a word or setting under it. FOCUS and TRIG also have
+/// a lamp: dark, lit (ready to press), or lit with an amber edge (doing its job).
 private struct ScopeKey: View {
     let name: String
     let value: String
-    var lit = false
+    /// nil = this key has no lamp.
+    var lamp: Lamp?
     let action: () -> Void
+
+    enum Lamp { case off, ready, on }
+
+    private static let amber = Color(hex: 0xffb020)
+    private var isLit: Bool { lamp == .ready || lamp == .on }
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Text(name)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0xe6e6e6))
+                HStack(spacing: 5) {
+                    if lamp != nil {
+                        Circle().fill(Self.amber)
+                            .frame(width: 9, height: 9)
+                            .opacity(isLit ? 1 : 0.15)
+                    }
+                    Text(name)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(Color(hex: 0xe6e6e6))
+                }
                 Text(value)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0x9aa1a6))
+                    .foregroundStyle(isLit ? Self.amber : Color(hex: 0x9aa1a6))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
@@ -142,7 +175,7 @@ private struct ScopeKey: View {
             .frame(maxWidth: .infinity)
             .background(Color(hex: 0x26292c), in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6)
-                .stroke(lit ? Color(hex: 0xffb020) : .clear, lineWidth: 1))
+                .stroke(lamp == .on ? Self.amber : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

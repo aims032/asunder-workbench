@@ -85,6 +85,34 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs(dial.position - letGoAt), 0.51 * Tuning.detentSpacing)
     }
 
+    /// The whole move: land with the stick, hold up, let go, press FOCUS.
+    func testThereIsTimeToLetGoOfTheStickAndPressFocus() {
+        let entry = transmissionSchedule[0]
+        let target = TuningIn.position(of: entry)
+        var dial = DialPhysics(start: target.value + 2 * Tuning.detentSpacing)
+        dial.snapPoints = [target]
+        dial.grab()
+        dial.stopAndSettle(snapNotches: BenchTuning.stickSnapNotches)
+        for _ in 0..<120 { dial.step(1.0 / 60) }
+        let locked = TuningIn.stage(detentsAway: TuningIn.detentsAway(entry, dial: dial.needleBand)) == .locked
+        XCTAssertTrue(locked)
+
+        var gauge = ClarityState()
+        var held = 0.0
+        while !gauge.canFocus(locked: locked) && held < 30 {
+            gauge = gauge.stepped(by: 0.05, rawUp: 0.8, locked: locked)
+            held += 0.05
+        }
+        XCTAssertLessThan(held, 6, "a firm push gets there in a few seconds")
+
+        for _ in 0..<30 { gauge = gauge.stepped(by: 0.05, rawUp: 0, locked: locked) }  // 1.5 s to reach the key
+        XCTAssertTrue(gauge.canFocus(locked: locked))
+        XCTAssertTrue(gauge.pressingFocus(locked: locked).held)
+
+        for _ in 0..<40 { gauge = gauge.stepped(by: 0.05, rawUp: 0, locked: locked) }
+        XCTAssertFalse(gauge.canFocus(locked: locked), "but it doesn't stay ready for good")
+    }
+
     // MARK: The CLARITY gauge
 
     /// Run the gauge for `seconds`, in small steps, with the stick and the lock held as given.

@@ -34,7 +34,7 @@ final class ClarityModel {
     deinit { timer?.invalidate() }
 
     /// Whether the dial is locked on a transmission.
-    private var locked: Bool { tuneIn.status.stage == .locked }
+    var locked: Bool { tuneIn.status.stage == .locked }
     /// Whether pressing FOCUS now would catch the signal.
     var canFocus: Bool { state.canFocus(locked: locked) }
 
@@ -54,6 +54,7 @@ final class ClarityModel {
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
             || abs(after.reserve - before.reserve) > Self.smallestChange
             || after.held != before.held
+            || after.ready != before.ready
             // Always land exactly on the ends, so a bar never sticks a hair short.
             || (after.clarity != before.clarity && (after.clarity == 0 || after.clarity == 1))
             || (after.reserve != before.reserve && (after.reserve == 0 || after.reserve == 1))

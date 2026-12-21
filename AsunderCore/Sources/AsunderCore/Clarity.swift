@@ -35,6 +35,10 @@ public struct ClarityState: Equatable {
 
     /// Whether the FOCUS key is holding the clarity where it is.
     public var held: Bool
+    /// Whether CLARITY has reached the point where FOCUS can catch it. It stays
+    /// true for a moment as CLARITY falls, so you have time to let go of the
+    /// stick and press the key (BenchTuning.focusUntilClarity).
+    public var ready = false
 
     /// The gauge as it is when the app opens: no clarity, her side full.
     public init(clarity: Double = 0, reserve: Double = 1, held: Bool = false) {
@@ -45,7 +49,7 @@ public struct ClarityState: Equatable {
 
     /// Is the signal clear enough for FOCUS to catch it?
     public func canFocus(locked: Bool) -> Bool {
-        locked && reserve > 0 && clarity >= BenchTuning.focusFromClarity
+        locked && reserve > 0 && Self.clearEnough(clarity, wasReady: ready)
     }
 
     /// The FOCUS key was pressed: catch the signal, or let go if it's already
@@ -54,6 +58,10 @@ public struct ClarityState: Equatable {
         var next = self
         next.held = !held && canFocus(locked: locked)
         return next
+    }
+
+    private static func clearEnough(_ clarity: Double, wasReady: Bool) -> Bool {
+        clarity >= (wasReady ? BenchTuning.focusUntilClarity : BenchTuning.focusFromClarity)
     }
 
     /// `x` kept between 0 and 1.
@@ -97,7 +105,9 @@ public struct ClarityState: Equatable {
             reserve += Self.share(dt, t.costRefillSeconds)
         }
         reserve = Self.unit(reserve)
-        return ClarityState(clarity: clarity, reserve: reserve, held: stillHeld && reserve > 0)
+        var next = ClarityState(clarity: clarity, reserve: reserve, held: stillHeld && reserve > 0)
+        next.ready = locked && reserve > 0 && Self.clearEnough(clarity, wasReady: ready)
+        return next
     }
 
     /// How sharp the scope's beam is: the scope's own focus setting (0 to 1),
