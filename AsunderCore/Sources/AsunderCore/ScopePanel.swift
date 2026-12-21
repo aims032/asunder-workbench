@@ -138,10 +138,11 @@ public struct ScopePanelState: Equatable {
         }
     }
 
-    /// The four controls that have a key on the panel (Dec 20 wireframe), in
-    /// the order the keys sit. Time, Position and Intensity have no key now and
-    /// stay where they start; their code is kept so they can come back.
-    public static let keys: [ScopeKnob] = [.volts1, .volts2, .focus, .trigger]
+    /// The controls whose key steps through settings, in the order they sit.
+    /// The rest have no such key now and stay where they start; their code is
+    /// kept so they can come back. (The panel's FOCUS and TRIG keys do other
+    /// jobs since Dec 21: see Clarity.swift and Trigger.swift.)
+    public static let keys: [ScopeKnob] = [.volts1, .volts2]
 
     /// One TAP of a control's key: one click clockwise, and from the end of its
     /// range back round to the other end (so a key alone reaches every value).

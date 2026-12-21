@@ -20,9 +20,9 @@ final class CarrierTests: XCTestCase {
         }
     }
 
-    func testReadsAsShortwaveOnTheWideBand() {
-        XCTAssertEqual(SpectrumDisplay().unit(at: center), "MHz")
-        XCTAssertEqual(SpectrumDisplay().label(at: center), "19.92")
+    func testReadsInTheVHFBand() {
+        XCTAssertEqual(VHFBandDisplay().unit(at: center), "MHz")
+        XCTAssertEqual(VHFBandDisplay().label(at: center), "119.6")
     }
 
     func testDistanceInDetents() {

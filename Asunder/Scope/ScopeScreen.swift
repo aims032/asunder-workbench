@@ -10,6 +10,9 @@ import AsunderCore
 ///   - PICTURE: the line's picture (Evan, Nov 23). Photos and clips are drawn
 ///     as an old TV tube (ScopeTube.metal); vector art as a glowing line
 ///     drawing (XYTrace.swift).
+/// Once the analyzer's MARK key has pinned a transmission, it shows THE CLOSER
+/// VIEW of it instead: two beams, CH 1 and CH 2 (AsunderCore/CloserView.swift).
+///
 /// How clear it is follows the dial: tune in and the snow clears, the roll
 /// stops, the color comes back. All the look numbers are in ScopeTuning.
 ///
@@ -28,26 +31,31 @@ struct ScopeScreen: View {
 
     var body: some View {
         let picture = model.line.flatMap { ScopePictures.line[$0] }
+        let closer = model.closerView
         ZStack(alignment: .topLeading) {
-            switch panel.mode {
-            case .waveform:
-                WaveTrace(model: model, panel: panel)
-            case .xy:
-                XYBeam(model: model, panel: panel)
-            case .picture:
-                if case .vector(let file) = picture {
-                    XYTrace(model: model, art: ScopePictures.vectorArt(file))
-                } else {
-                    tube(picture)
+            if let closer {
+                CloserViewTrace(model: model, panel: panel, entry: closer)
+            } else {
+                switch panel.mode {
+                case .waveform:
+                    WaveTrace(model: model, panel: panel)
+                case .xy:
+                    XYBeam(model: model, panel: panel)
+                case .picture:
+                    if case .vector(let file) = picture {
+                        XYTrace(model: model, art: ScopePictures.vectorArt(file))
+                    } else {
+                        tube(picture)
+                    }
                 }
             }
 
             // Asunder's crisp pixels, over the beam (the tube draws its own).
-            if panel.mode != .picture || isVector(picture) {
+            if closer != nil || panel.mode != .picture || isVector(picture) {
                 overridePixels
             }
 
-            Text("SCOPE · \(model.line?.uppercased() ?? "NO LINE")")
+            Text("SCOPE · \(closer.map(TuningIn.dialLabel) ?? model.line?.uppercased() ?? "NO LINE")")
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Color(hex: 0x7d858a))
                 .padding(.leading, 10)

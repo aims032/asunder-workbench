@@ -45,7 +45,8 @@ final class AnalyzerControlsTests: XCTestCase {
         XCTAssertEqual(AnalyzerLabels.hz(730), "730 Hz")
         XCTAssertEqual(AnalyzerLabels.hz(1_250_000), "1.25 MHz")
         XCTAssertEqual(AnalyzerLabels.hz(0), "0 Hz")
-        XCTAssertEqual(AnalyzerLabels.span(center: BandPosition(0.5), span: 1), "Full")
+        XCTAssertEqual(AnalyzerLabels.span(1), "Full")
+        XCTAssertEqual(AnalyzerLabels.span(0.1), "27.0 MHz")
         XCTAssertEqual(AnalyzerLabels.seconds(0.061), "61 ms")
         XCTAssertEqual(AnalyzerLabels.seconds(2), "2.0 s")
     }

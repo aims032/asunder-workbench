@@ -3,9 +3,10 @@ import AsunderCore
 
 /// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
 /// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
-/// the clock line, the analyzer with its three keys, the scope with its four
+/// the clock line, the analyzer with its two keys, the scope with its four
 /// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
-/// the joystick, then the printed scale and the wheel under the thumb.
+/// the joystick, then the whole-band scale, the close-up scale
+/// (added Dec 21, not in the wireframe) and the wheel under the thumb.
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
@@ -33,7 +34,8 @@ struct ContentView: View {
                         .frame(height: room * 3 / 5)
                         .padding(.top, 10)
                         .padding(.bottom, 12)
-                    ScopePanel(model: bench.scope, clarity: bench.clarity, haptics: bench.haptics)
+                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                               haptics: bench.haptics)
                         .frame(height: room * 2 / 5)
                         .padding(.bottom, 8)
                 }
@@ -57,8 +59,10 @@ struct ContentView: View {
                 LockLamp(status: bench.tuneIn.status)
 
                 Joystick(size: Self.joystickSize) { across, up in
-                    dial.stickAcross = across
-                    bench.clarity.stickUp = up
+                    // One job at a time: tuning or CLARITY, whichever is pushed further.
+                    let push = Stick.oneWay(across: across, up: up)
+                    dial.stickAcross = push.across
+                    bench.clarity.stickUp = push.up
                 }
             }
             .padding(.horizontal, 20)
@@ -67,6 +71,12 @@ struct ContentView: View {
                 .frame(height: 44)
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
+
+            // The few MHz around the dial, sliding past a fixed needle.
+            CloseScaleView(needle: dial.needle)
+                .frame(height: 30)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
 
             // To try another dial form, swap EdgeWheelForm() for it here.
             DialView(model: dial, form: EdgeWheelForm())

@@ -71,7 +71,6 @@ struct AnalyzerScreen: View {
     }
 
     private var bottomRows: some View {
-        let center = model.readoutCenter
         let sweep = onLine ? LineTuning.sweepSeconds : panel.sweepSeconds
         return VStack(spacing: 0) {
             HStack {
@@ -79,14 +78,14 @@ struct AnalyzerScreen: View {
                     .screenText()
                 Spacer()
                 Text(onLine ? "Stop \(AnalyzerLabels.hz(LineTuning.highHz))"
-                            : "Span \(AnalyzerLabels.span(center: center, span: panel.span))")
+                            : "Span \(AnalyzerLabels.span(panel.span))")
                     .screenText()
             }
             HStack {
                 // A "#" means set by hand, not Auto: the Keysight's own convention.
                 Text(onLine
                      ? "Input LINE · \(model.patchedLine ?? "nothing patched")"
-                     : "\(panel.rbwIndex != nil ? "#" : "")Res BW \(AnalyzerLabels.hz(AnalyzerLabels.bandWidthHz(center: center, width: panel.rbw)))")
+                     : "\(panel.rbwIndex != nil ? "#" : "")Res BW \(AnalyzerLabels.hz(AnalyzerLabels.bandWidthHz(panel.rbw)))")
                     .screenText(dim: true)
                 Spacer()
                 Text("Sweep \(AnalyzerLabels.seconds(sweep))").screenText(dim: true)
@@ -189,7 +188,7 @@ struct AnalyzerScreen: View {
             }
 
             if !onLine && size.width > 0 {
-                Text("ZOOM \(AnalyzerLabels.span(center: model.readoutCenter, span: AnalyzerModel.zoomSpan))")
+                Text("ZOOM \(AnalyzerLabels.span(AnalyzerModel.zoomSpan))")
                     .font(.system(size: 8, design: .monospaced))
                     .foregroundStyle(Colors.dimText)
                     .offset(x: zoomBox.minX + 4, y: zoomBox.minY + 3)

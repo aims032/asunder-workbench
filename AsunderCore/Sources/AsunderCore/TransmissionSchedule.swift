@@ -17,12 +17,13 @@ import Foundation
 //   id            A short, stable name. Bess's print-out uses it, so once a
 //                 transmission has shipped, don't rename it.
 //   number        1 = Transmission 001.
-//   frequencyHz   Where it lives, in Hz: 14_230_000 is 14.23 MHz. (The
+//   frequencyHz   Where it lives, in Hz: 142_300_000 is 142.3 MHz. (The
 //                 underscores are just for reading; the computer ignores them.)
-//                 The dial reads four digits, so 14.23 MHz shows as "14.23".
-//                 Keep it away from the Carrier (about 19.92 MHz) and from
+//                 It has to be from 30 up to 300 MHz, and the dial shows
+//                 one decimal: "142.3".
+//                 Keep it away from the Carrier (about 119.6 MHz) and from
 //                 the other transmissions: at least 5 notches apart, so two
-//                 bumps don't blur into one (one notch is about 1.2%).
+//                 bumps don't blur into one (one notch is about 0.12 MHz).
 //   onBandFromDay Which day of the shared clock it appears on (day 0 = the
 //                 clock's start, World.epoch). From then on it stays on the
 //                 band for good (Confirmed, Evan, Nov 25). While building,
@@ -34,7 +35,7 @@ import Foundation
 //                 (Transmission.swift). All of them use the stand-in for now.
 //   noticeRange   Optional. What Bess's bare slip says for the range, if you
 //                 want to write it yourself instead of it being worked out
-//                 (TuneInTuning.noticeDigits), e.g. "14.2–14.3".
+//                 (TuneInTuning.noticeWidthMHz), e.g. "140–150".
 
 public struct ScheduledTransmission: Equatable {
     public var id: String
@@ -61,21 +62,21 @@ public let transmissionSchedule: [ScheduledTransmission] = [
     ScheduledTransmission(
         id: "transmission-001",
         number: 1,
-        frequencyHz: 14_230_000,  // PLACEHOLDER frequency: Evan
+        frequencyHz: 142_300_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 0,  // PLACEHOLDER day: Evan (the first one is May 25, 2097 in the story)
         logTime: "02:10",  // PLACEHOLDER time: Evan
         recording: .standIn),
     ScheduledTransmission(
         id: "transmission-002",
         number: 2,
-        frequencyHz: 7_135_000,  // PLACEHOLDER frequency: Evan
+        frequencyHz: 71_400_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 1,  // PLACEHOLDER day: Evan
         logTime: "[TIME: Evan]",
         recording: .standIn),
     ScheduledTransmission(
         id: "transmission-003",
         number: 3,
-        frequencyHz: 3_310_000,  // PLACEHOLDER frequency: Evan
+        frequencyHz: 33_100_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 2,  // PLACEHOLDER day: Evan
         logTime: "[TIME: Evan]",
         recording: .standIn),

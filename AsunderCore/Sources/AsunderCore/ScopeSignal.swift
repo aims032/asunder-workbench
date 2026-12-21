@@ -170,6 +170,18 @@ public enum ScopeSignal {
             for i in 0..<n { out[i] = 0 }
             return true
         }
+        fill(&out, transmission: transmission, startSeconds: startSeconds,
+             secondsPerSample: secondsPerSample, clarity: clarity, fuzzSeed: 11) { $0.line == line }
+        return false
+    }
+
+    /// The work inside `window`: adds up every script line that `hears` says yes
+    /// to, plus the fuzz. (The closer view uses it too, picking by voice instead
+    /// of by phone line.) `fuzzSeed` gives each beam its own fuzz.
+    static func fill(_ out: inout [Double], transmission: Transmission, startSeconds: Double,
+                     secondsPerSample: Double, clarity: Double, fuzzSeed: Double,
+                     hears: (ScriptLine) -> Bool) {
+        let n = out.count
         let amount = amount(clarity: clarity)
         let fuzz = (1 - amount) * ScopeTuning.signalFuzz
         let duration = transmission.durationSeconds
@@ -186,7 +198,7 @@ public enum ScopeSignal {
             var signal = 0.0
             if amount > 0 {
                 for (e, entry) in transmission.script.enumerated() {
-                    guard entry.line == line, at >= entry.atSeconds, at < entry.endSeconds,
+                    guard hears(entry), at >= entry.atSeconds, at < entry.endSeconds,
                           let voice = transmission.voice(entry.voice) else { continue }
                     let s = slot(at: at)
                     if shape == nil || shapeEntry != e || shapeSlot != s {
@@ -198,8 +210,7 @@ public enum ScopeSignal {
                 }
             }
             let grain = (at * ScopeTuning.signalGrainHz).rounded(.down)
-            out[i] = signal * amount + (fuzz > 0 ? hashSigned(grain, 11) * fuzz : 0)
+            out[i] = signal * amount + (fuzz > 0 ? hashSigned(grain, fuzzSeed) * fuzz : 0)
         }
-        return false
     }
 }
