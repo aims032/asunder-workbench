@@ -6,7 +6,8 @@ import AsunderCore
 ///
 /// It follows the dial's needle and runs on its own frame ticker, which
 /// starts when the bench is made and keeps going (the sweep never stops,
-/// like the real instrument). The panel writes `settings`, `input` and
+/// like the real instrument). The joystick slides its window to either side
+/// of the dial to search (`stickAcross`); that never moves the dial itself. The panel writes `settings`, `input` and
 /// `clear()`; the screen reads `trace`, `zoom` and the two nudges, and
 /// redraws whenever they change (that's what @Observable does).
 @Observable
@@ -26,6 +27,17 @@ final class AnalyzerModel {
     /// The same, for the zoom window's trace.
     private(set) var zoomNudge: Double = 0
 
+    /// Where the joystick is, left to right: -1 (hard left) to 1 (hard right),
+    /// 0 in the middle. The joystick writes it; the analyzer reads it every
+    /// frame and slides its window by it (AsunderCore/Joystick.swift).
+    @ObservationIgnored var stickAcross: Double = 0
+    /// How far the middle of the window sits from the dial, as a fraction of
+    /// the whole band. 0 = centered on the dial. Only the joystick moves it;
+    /// turning the wheel by hand brings it back to 0.
+    private(set) var windowOffset: Double = 0
+    /// The band position in the middle of the screen, this frame.
+    var windowCenter: BandPosition { needle().moved(by: windowOffset) }
+
     /// What the sweep should use. Written from the panel.
     var settings: AnalyzerSettings
     /// BAND or LINE. Written from the panel's INPUT key.
@@ -40,18 +52,19 @@ final class AnalyzerModel {
     /// The numbers written on the screen. They only update a few times a
     /// second (AnalyzerTuning.markerReadoutRate), so they're readable.
     private(set) var readoutCenter: BandPosition
+    /// Where the dial is (the marker's frequency), for the "Mkr1" words.
+    private(set) var readoutDial: BandPosition
     private(set) var readoutMarkerDb: Double = -200
 
     @ObservationIgnored private let needle: () -> BandPosition
-    /// Where the dial's needle is this frame (for drawing things that must
-    /// keep up with it, like the MARK pin).
-    var readoutNeedle: BandPosition { needle() }
     @ObservationIgnored private let clock = AsunderClock()
     @ObservationIgnored private let ticker = FrameTicker()
     @ObservationIgnored private var clearRequested = false
     @ObservationIgnored private var inputSeen: AnalyzerInput = .band
     @ObservationIgnored private var lineSeen: String?
     @ObservationIgnored private var sinceReadout: Double = 0
+    /// Where the needle was last frame, to notice the wheel being turned.
+    @ObservationIgnored private var needleSeen: BandPosition
 
     /// `needle` tells the analyzer where the dial points, each frame.
     init(settings: AnalyzerSettings, start: BandPosition, needle: @escaping () -> BandPosition) {
@@ -59,6 +72,8 @@ final class AnalyzerModel {
         self.needle = needle
         traces = Traces(start: start, span: settings.span)
         readoutCenter = start
+        readoutDial = start
+        needleSeen = start
         ticker.onFrame = { [weak self] dt in self?.frame(dt) }
         ticker.start()
     }
@@ -97,16 +112,33 @@ final class AnalyzerModel {
             // A new span, or a Clear: start the trace again where the dial is.
             if box.trace.span != settings.span || clearRequested {
                 clearRequested = false
+                windowOffset = 0
                 box.trace = AnalyzerTrace(points: box.trace.points, rows: box.trace.rows,
                                           center: here.value, span: settings.span)
                 box.zoom.center = here.value
                 box.zoom.clear()
             }
-            nudge = box.trace.follow(dial: here, rbw: settings.rbw, now: now, clock: clock)
+
+            // THE JOYSTICK: searching. A sideways push slides the window along the
+            // band, away from the dial. Let go and it stays where you left it.
+            // Turn the wheel by hand and it glides back to the dial, because
+            // tuning is the wheel's job and the screen should show where you are.
+            // (That coming-back is a placeholder: BenchTuning.windowReturnSeconds.)
+            if Stick.push(stickAcross) != 0 {
+                windowOffset = Stick.searched(offset: windowOffset, rawAcross: stickAcross,
+                                              span: settings.span, dt: dt)
+            } else if here != needleSeen && windowOffset != 0 {
+                windowOffset = Stick.returned(offset: windowOffset, span: settings.span, dt: dt)
+            }
+            needleSeen = here
+            let center = here.moved(by: windowOffset)
+
+            nudge = box.trace.follow(dial: center, rbw: settings.rbw, now: now, clock: clock)
             box.trace.advance(by: dt, settings: settings, now: now, clock: clock)
 
             // The zoom window: the same band, the same moment, just a much narrower
-            // stretch around the dial, swept on its own.
+            // stretch around the dial, swept on its own. It always stays on the
+            // dial (the joystick doesn't slide it): it's the tuning-in aid.
             let zoomSettings = AnalyzerSettings(span: Self.zoomSpan, rbw: TuneInTuning.zoomRbw,
                                                 traceMode: settings.traceMode)
             zoomNudge = box.zoom.follow(dial: here, rbw: zoomSettings.rbw, now: now, clock: clock)
@@ -118,9 +150,23 @@ final class AnalyzerModel {
         sinceReadout += dt
         if sinceReadout >= 1 / AnalyzerTuning.markerReadoutRate {
             sinceReadout = 0
-            readoutCenter = here
-            readoutMarkerDb = box.trace.values[(box.trace.points - 1) / 2]
+            readoutCenter = input == .line ? here : here.moved(by: windowOffset)
+            readoutDial = here
+            // The marker sits on the dial, which the joystick may have slid
+            // away from the middle, or off the screen (then there's no reading).
+            let markerPoint = markerPoint(in: box.trace)
+            readoutMarkerDb = markerPoint.map { box.trace.values[$0] } ?? -200
         }
+    }
+
+    /// Which point of the trace the dial's marker is on, or nil when the
+    /// joystick has slid the window so far that the dial is off the screen.
+    func markerPoint(in trace: AnalyzerTrace) -> Int? {
+        let middle = Double(trace.points - 1) / 2
+        let offset = input == .line ? 0 : windowOffset
+        let point = (middle - offset / trace.span * Double(trace.points - 1)).rounded()
+        guard point >= 0 && point <= Double(trace.points - 1) else { return nil }
+        return Int(point)
     }
 
     /// The two traces, in a box of their own that's changed in place.

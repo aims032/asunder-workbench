@@ -11,7 +11,8 @@ import AsunderCore
 ///          step closer in, then back round to the whole band.
 ///   TRACE  how the trace is drawn (Clear Write, Average, Max Hold).
 ///   MARK   pins the transmission you're locked on (MarkModel in ClarityModel.swift).
-/// The big knob is gone: the joystick beside the readout fine-tunes instead
+/// The big knob is gone: the joystick beside the readout slides this screen's
+/// window along the band to search, without retuning the dial
 /// (Knob.swift is kept for when it comes back). RES BW, REF, VIEW and INPUT
 /// have no key now. The first three stay where they start; the input follows
 /// the cord board (see below).

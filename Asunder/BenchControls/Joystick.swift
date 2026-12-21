@@ -2,7 +2,8 @@ import SwiftUI
 import AsunderCore
 
 /// THE JOYSTICK (wireframe, Dec 20): one stick in place of the two round knobs.
-///   - Left/right fine-tunes the dial (the dial reads `stickAcross`; DialModel.swift).
+///   - Left/right searches: it slides the analyzer's window along the band
+///     (the analyzer reads `stickAcross`; AnalyzerModel.swift). It never tunes the dial.
 ///   - Up/down builds CLARITY on the scope (ClarityModel.swift reads `stickUp`).
 ///
 /// This view is only the stick itself: it follows the thumb and reports where
@@ -41,7 +42,7 @@ struct Joystick: View {
                     }
             )
             .accessibilityElement()
-            .accessibilityLabel("Joystick. Left and right fine-tune the dial. Up and down set the scope's clarity.")
+            .accessibilityLabel("Joystick. Left and right slide the analyzer's window. Up and down set the scope's clarity.")
     }
 
     /// `x` kept between -1 and 1.

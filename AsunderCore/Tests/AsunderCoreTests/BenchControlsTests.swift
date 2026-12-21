@@ -30,10 +30,39 @@ final class BenchControlsTests: XCTestCase {
         }
     }
 
-    func testFullSidewaysPushTunesAtTheSetSpeed() {
-        XCTAssertEqual(Stick.tuneSpeed(1), BenchTuning.stickNotchesPerSecond, accuracy: 1e-10)
-        XCTAssertEqual(Stick.tuneSpeed(-1), -BenchTuning.stickNotchesPerSecond, accuracy: 1e-10)
-        XCTAssertEqual(Stick.tuneSpeed(0), 0)
+    func testFullSidewaysPushSearchesAtTheSetSpeed() {
+        XCTAssertEqual(Stick.searchSpeed(1), BenchTuning.stickWindowsPerSecond, accuracy: 1e-10)
+        XCTAssertEqual(Stick.searchSpeed(-1), -BenchTuning.stickWindowsPerSecond, accuracy: 1e-10)
+        XCTAssertEqual(Stick.searchSpeed(0), 0)
+    }
+
+    func testSearchingSlidesTheWindowByWindowWidths() {
+        let span = 0.02
+        // One second of a full push right: the window moves stickWindowsPerSecond screens up.
+        let after = Stick.searched(offset: 0, rawAcross: 1, span: span, dt: 1)
+        XCTAssertEqual(after, BenchTuning.stickWindowsPerSecond * span, accuracy: 1e-12)
+        // A resting stick leaves the window where it is.
+        XCTAssertEqual(Stick.searched(offset: 0.004, rawAcross: 0, span: span, dt: 1), 0.004)
+    }
+
+    func testSearchingStopsAtItsReach() {
+        let span = 0.02
+        let reach = BenchTuning.stickReachWindows * span
+        XCTAssertEqual(Stick.searched(offset: 0, rawAcross: 1, span: span, dt: 1000), reach, accuracy: 1e-12)
+        XCTAssertEqual(Stick.searched(offset: 0, rawAcross: -1, span: span, dt: 1000), -reach, accuracy: 1e-12)
+    }
+
+    func testTheWindowGlidesBackToTheDial() {
+        let span = 0.02
+        var offset = 0.01
+        var last = offset
+        // Step for twice the return time: it only ever gets closer, and ends exactly home.
+        for _ in 0..<Int(BenchTuning.windowReturnSeconds * 2 * 60 + 60) {
+            offset = Stick.returned(offset: offset, span: span, dt: 1.0 / 60)
+            XCTAssertLessThanOrEqual(abs(offset), abs(last))
+            last = offset
+        }
+        XCTAssertEqual(offset, 0)
     }
 
     // MARK: The CLARITY gauge

@@ -886,7 +886,8 @@ public enum ScopeTuning {
 
 /// THE JOYSTICK, THE MARK KEY AND THE CLARITY GAUGE (wireframe of Dec 20):
 /// one joystick took the place of the two round knobs.
-///   - Left/right fine-tunes the dial, slowly (Joystick.swift).
+///   - Left/right searches: it slides the analyzer's window along the band,
+///     without changing what the dial is tuned to (Joystick.swift).
 ///   - Up/down builds CLARITY while you hold on a transmission (Clarity.swift).
 ///
 /// EVERY NUMBER HERE IS A PLACEHOLDER for Evan to set by feel.
@@ -902,9 +903,21 @@ public enum BenchTuning {
     /// way. 2 = very gentle near the middle and quick only at the edge.
     public static let stickCurve: Double = 2
 
-    /// How fast a full sideways push tunes, in notches per second. This is the
-    /// "fine" in fine tuning: smaller = slower and more exact.
-    public static let stickNotchesPerSecond: Double = 1.5
+    /// How fast a full sideways push slides the analyzer's window, in
+    /// window-widths per second. 0.5 = two seconds to slide one full screen.
+    /// Smaller = slower and more exact.
+    public static let stickWindowsPerSecond: Double = 0.5
+
+    /// How far the window may be slid away from the dial, in window-widths each
+    /// way. At 0.5 the dial's marker would just reach the edge of the screen;
+    /// bigger lets you look further, with the marker off screen.
+    public static let stickReachWindows: Double = 3
+
+    /// When you turn the wheel by hand, the window glides back to the dial.
+    /// This is about how long that takes, in seconds. 0 = it snaps back at once.
+    /// PLACEHOLDER BEHAVIOR: whether the window should come back at all (or
+    /// stay where the stick left it) is Evan's to decide.
+    public static let windowReturnSeconds: Double = 0.4
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08

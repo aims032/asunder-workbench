@@ -54,6 +54,12 @@ struct AnalyzerScreen: View {
         onLine ? Voiceprint.lineHz(at: 0.5) : currentBandDisplay.frequency(at: model.readoutCenter)
     }
 
+    /// The marker rides on the dial, which is only the middle of the screen
+    /// until the joystick slides the window away from it.
+    private var markerHz: Double {
+        onLine ? centerHz : currentBandDisplay.frequency(at: model.readoutDial)
+    }
+
     private var topRow: some View {
         let markerDb = model.readoutMarkerDb
         let markerText = markerDb > -199 ? "\(TuningIn.fixed(markerDb, decimals: 1)) dBm" : "---"
@@ -64,7 +70,7 @@ struct AnalyzerScreen: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
-                Text("Mkr1 \(AnalyzerLabels.hz(centerHz))").screenText()
+                Text("Mkr1 \(AnalyzerLabels.hz(markerHz))").screenText()
                 Text(markerText).screenText()
             }
         }
@@ -138,11 +144,12 @@ struct AnalyzerScreen: View {
                 }
                 context.stroke(tracePath, with: .color(Colors.trace), lineWidth: 1.2)
 
-                // The marker: a diamond on the trace where the dial is (the middle).
-                let middle = (trace.points - 1) / 2
-                if trace.counts[middle] > 0 && traceHeight > 0 {
-                    let x = size.width / 2
-                    let y = Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight
+                // The marker: a diamond on the trace where the dial is. That's the
+                // middle, unless the joystick has slid the window to one side; slid
+                // far enough, the dial is off the screen and there's no diamond.
+                if let point = model.markerPoint(in: trace), trace.counts[point] > 0 && traceHeight > 0 {
+                    let x = size.width * Double(point) / Double(trace.points - 1)
+                    let y = Self.depth(db: trace.values[point], referenceDb: reference) * traceHeight
                     let r = 5.0
                     var diamond = Path()
                     diamond.move(to: CGPoint(x: x, y: y - r))
@@ -157,7 +164,7 @@ struct AnalyzerScreen: View {
                 // transmission it was dropped on while the trace slides under the
                 // dial. Off the edge of the screen it isn't drawn.
                 if !onLine, let pinned {
-                    let across = 0.5 + model.readoutNeedle.distance(to: pinned) / panel.span
+                    let across = 0.5 + model.windowCenter.distance(to: pinned) / panel.span
                     if across >= 0 && across <= 1 {
                         context.fill(Path(CGRect(x: across * size.width, y: 0, width: 1.5, height: size.height)),
                                      with: .color(Colors.marker.opacity(0.7)))

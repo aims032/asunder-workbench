@@ -57,7 +57,8 @@ struct ContentView: View {
                 LockLamp(status: bench.tuneIn.status)
 
                 Joystick(size: Self.joystickSize) { across, up in
-                    dial.stickAcross = across
+                    // Sideways searches the analyzer's window. It never touches the dial.
+                    bench.analyzer.stickAcross = across
                     bench.clarity.stickUp = up
                 }
             }
