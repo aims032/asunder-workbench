@@ -98,6 +98,11 @@ public struct DialPhysics {
             velocity = 0
             undoLift()
             beginSettle(towards: nil)
+        } else {
+            // A flick only spins with the speed it has ABOVE flickSpeed. So a swipe
+            // just fast enough barely rolls, instead of leaping a dozen notches.
+            let kept = abs(velocity) - Tuning.flickSpeed * Tuning.detentSpacing
+            velocity = velocity < 0 ? -kept : kept
         }
     }
 
@@ -135,8 +140,16 @@ public struct DialPhysics {
         } else if velocity != 0 {
             // Coasting: friction takes away a fixed share of speed each second.
             velocity *= exp(-Tuning.coastFriction * dt)
-            position += velocity * dt
-            if abs(velocity) < Tuning.settleSpeed * Tuning.detentSpacing {
+            let moved = velocity * dt
+            if let caught = signalPassed(moving: moved) {
+                // Rolling slowly over a signal: it catches the wheel.
+                velocity = 0
+                settleTarget = caught
+                position += moved
+            } else {
+                position += moved
+            }
+            if velocity != 0 && abs(velocity) < Tuning.settleSpeed * Tuning.detentSpacing {
                 let direction = velocity
                 velocity = 0
                 beginSettle(towards: direction)
@@ -150,7 +163,24 @@ public struct DialPhysics {
         }
     }
 
+    /// How many notches away the nearest snap point is (infinity if there are none).
+    public var notchesToSnapPoint: Double {
+        snapPoints.map { abs(band.distance(to: $0)) }.min().map { $0 / Tuning.detentSpacing } ?? .infinity
+    }
+
     // MARK: Helpers
+
+    /// The snap point the wheel is about to roll over in this step, if it's going
+    /// slowly enough to be caught (Tuning.catchSpeed). Unwrapped, like snapPoint.
+    private func signalPassed(moving delta: Double) -> Double? {
+        guard abs(velocity) < Tuning.catchSpeed * Tuning.detentSpacing else { return nil }
+        for point in snapPoints {
+            let gap = band.distance(to: point)
+            // Ahead of the wheel (same direction), and no further than this step goes.
+            if gap * delta > 0 && abs(gap) <= abs(delta) { return position + gap }
+        }
+        return nil
+    }
 
     /// Called every step while a finger is on the wheel: notes where it rests.
     private mutating func watchForRest(_ dt: Double) {

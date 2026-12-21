@@ -44,6 +44,7 @@ public enum Tuning {
 
     /// How fast your finger must be moving as it lifts, in detents per second, to
     /// count as a flick. Slower than this and the wheel stays where you left it.
+    /// Faster, and it spins with whatever speed is left over above this.
     /// Bigger = only real swipes spin it. Smaller = gentle pushes coast too, but
     /// below about 14 the roll of a lifting fingertip starts to count as a flick.
     public static let flickSpeed: Double = 20
@@ -86,7 +87,14 @@ public enum Tuning {
     /// center, it settles exactly onto the feature instead of the nearest notch.
     /// Features can sit anywhere on the band, so without this you could land
     /// near one but never dead on. 0 = no snap. Bigger = a stronger, wider pull.
-    public static let snapToFeature: Double = 0.75
+    /// (Dec 21: up from 0.75. 1.5 is about 0.18 MHz, so stopping on 142.2 or 142.4
+    /// lands you on 142.3.)
+    public static let snapToFeature: Double = 1.5
+
+    /// A coasting wheel that rolls over a feature slower than this (detents per
+    /// second) is caught by it. Bigger = signals grab faster spins too.
+    /// 0 = it only lands on one if it happens to stop there.
+    public static let catchSpeed: Double = 25
 
     // MARK: Dial: the needle and readout
 
@@ -957,6 +965,14 @@ public enum BenchTuning {
     /// Like stickCurve, but for tuning only. Higher = more of the stick's
     /// travel is spent creeping. At 3, half a push is about 0.3 MHz a second.
     public static let stickTuneCurve: Double = 3
+
+    /// Close to a transmission or the Carrier the stick can't tune faster than
+    /// this, in notches per second, so you don't fly past before you can let go.
+    /// Smaller = stickier signals. As big as stickNotchesPerSecond = no slowing.
+    public static let stickSpeedNearSignal: Double = 6
+
+    /// How close that is, in notches either side. 4 is about 0.5 MHz.
+    public static let stickSlowNotches: Double = 4
 
     /// Let go of the stick this close to a transmission or the Carrier, in
     /// notches, and the dial pulls itself exactly onto it. 3 is about 0.35 MHz.

@@ -92,7 +92,8 @@ final class DialModel {
         // THE JOYSTICK: a sideways push is treated as a steady finger on the wheel,
         // so the ticks and the sound work the same as turning it by hand. How
         // fast is BenchTuning.stickNotchesPerSecond.
-        let stickSpeed = Stick.tuneSpeed(stickAcross)  // notches per second
+        // It slows down close to a signal (BenchTuning.stickSpeedNearSignal).
+        let stickSpeed = Stick.tuneSpeed(stickAcross, notchesToSignal: physics.notchesToSnapPoint)  // notches per second
         if stickSpeed != 0 {
             if !stickHolding {
                 stickHolding = true

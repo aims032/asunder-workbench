@@ -71,6 +71,24 @@ final class BenchControlsTests: XCTestCase {
         }
     }
 
+    /// Even at full push there's time to see 142.3 and let go.
+    func testTheStickSlowsDownCloseToASignal() {
+        let target = TuningIn.position(of: transmissionSchedule[0])
+        var dial = DialPhysics(start: target.value - 20 * Tuning.detentSpacing)
+        dial.snapPoints = [target]
+        dial.grab()
+        var secondsInReach = 0.0
+        for _ in 0..<600 {
+            let speed = Stick.tuneSpeed(1, notchesToSignal: dial.notchesToSnapPoint)
+            dial.drag(by: speed / 60 * Tuning.detentSpacing)
+            dial.step(1.0 / 60)
+            if dial.notchesToSnapPoint <= BenchTuning.stickSnapNotches { secondsInReach += 1.0 / 60 }
+        }
+        XCTAssertGreaterThan(secondsInReach, 0.8)
+        XCTAssertLessThan(secondsInReach, 3, "but it doesn't get stuck there")
+        XCTAssertEqual(Stick.tuneSpeed(1, notchesToSignal: 50), Stick.tuneSpeed(1))
+    }
+
     /// Letting go mid-push must stop it there, not send it coasting like a flick.
     func testLettingGoOfTheStickDoesNotCoast() {
         var dial = DialPhysics(start: 0.5)

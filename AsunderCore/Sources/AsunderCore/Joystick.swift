@@ -33,6 +33,15 @@ public enum Stick {
         push(rawAcross, curve: BenchTuning.stickTuneCurve) * BenchTuning.stickNotchesPerSecond
     }
 
+    /// The same, but held back close to a signal so you can stop on it.
+    /// `notchesToSignal` is how far off the nearest one is, either way.
+    public static func tuneSpeed(_ rawAcross: Double, notchesToSignal: Double) -> Double {
+        let speed = tuneSpeed(rawAcross)
+        guard notchesToSignal <= BenchTuning.stickSlowNotches else { return speed }
+        let limit = BenchTuning.stickSpeedNearSignal
+        return max(-limit, min(limit, speed))
+    }
+
     /// The stick only does one job at a time: whichever way it's pushed further
     /// counts, and the other reads 0. Without this, holding it up for CLARITY
     /// with a slightly tilted thumb would slowly tune you off the signal.

@@ -142,6 +142,50 @@ final class DialPhysicsTests: XCTestCase {
         XCTAssertEqual(dial.position, lifted, accuracy: 1e-12)
     }
 
+    // MARK: Small swipes don't leap over things
+
+    /// How far the wheel carries on after a swipe at this speed (detents per second).
+    private func coast(after speed: Double) -> Double {
+        var dial = DialPhysics(start: 0.3)
+        flick(&dial, perFrame: speed / 60 * detent, frames: 20)
+        let lifted = dial.position
+        runToRest(&dial)
+        return (dial.position - lifted) / detent
+    }
+
+    func testASwipeJustFastEnoughToSpinOnlySpinsALittle() {
+        XCTAssertLessThan(coast(after: 23), 3)
+        XCTAssertLessThan(coast(after: 30), 8)
+        XCTAssertGreaterThan(coast(after: 600), 200, "a hard flick still travels")
+    }
+
+    /// Evan, Dec 21: small swipes skipped from 141.7 to 143.4, over 142.3.
+    func testASlowingWheelIsCaughtByASignalItRollsOver() {
+        let signal = TuningIn.position(of: transmissionSchedule[0])
+        for (start, way) in [(141.7, 1.0), (143.4, -1.0)] {
+            for speed in [30.0, 35, 40] {
+                var dial = DialPhysics(start: VHFBandDisplay().position(ofHz: start * 1e6).value)
+                dial.snapPoints = [signal]
+                flick(&dial, perFrame: way * speed / 60 * detent, frames: 6)
+                runToRest(&dial)
+                let mhz = VHFBandDisplay().frequency(at: dial.band) / 1e6
+                XCTAssertLessThan(way * (mhz - 142.3), 0.001, "never past it: \(speed) from \(start)")
+                // The gentlest swipe from 143.4 stops short of it; the rest get there.
+                if speed > 30 || start < 142.3 {
+                    XCTAssertEqual(mhz, 142.3, accuracy: 0.001, "\(speed) from \(start)")
+                }
+            }
+        }
+    }
+
+    func testAFastSpinIsNotCaught() {
+        var dial = DialPhysics(start: 0.3)
+        dial.snapPoints = [BandPosition(0.3 + 40 * detent)]
+        flick(&dial, perFrame: 5 * detent, frames: 10)
+        runToRest(&dial)
+        XCTAssertGreaterThan(dial.position, 0.3 + 60 * detent)
+    }
+
     func testFlickSpeedIsCapped() {
         var dial = DialPhysics(start: 0)
         flick(&dial, perFrame: 50 * detent, frames: 10)  // absurdly fast swipe
