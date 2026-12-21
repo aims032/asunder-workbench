@@ -118,9 +118,7 @@ struct AnalyzerScreen: View {
                    let image = spectrogram.image(for: trace, referenceDb: reference, frame: model.frameCount) {
                     let x = -model.nudge * size.width / Double(trace.points - 1)
                     // Drawn without smoothing, so each past sweep stays a crisp row.
-                    var pixels = context
-                    pixels.interpolationQuality = .none
-                    pixels.draw(Image(decorative: image, scale: 1),
+                    context.draw(Image(decorative: image, scale: 1).interpolation(.none),
                                 in: CGRect(x: x, y: spectroTop, width: size.width, height: spectroHeight))
                 }
 
