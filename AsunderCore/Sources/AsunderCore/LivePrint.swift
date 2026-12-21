@@ -83,6 +83,14 @@ public enum LivePrint {
         }
     }
 
+    /// The print-out with only the lines that have started by `throughSeconds`:
+    /// what's kept on the roll if the tape stops there.
+    public static func heard(_ printout: Printout, through throughSeconds: Double) -> Printout {
+        var part = printout
+        part.lines = printout.lines.filter { ($0.atSeconds ?? 0) <= throughSeconds }
+        return part
+    }
+
     /// The line being heard at `atSeconds`: the last one that has started.
     /// nil before the first line (or if no line has a time on it).
     public static func nowLine(_ printout: Printout, at atSeconds: Double) -> Int? {

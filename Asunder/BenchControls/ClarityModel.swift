@@ -65,22 +65,28 @@ final class ClarityModel {
 /// holding. What a press does is decided in AsunderCore/Trigger.swift.
 ///
 /// There's no sound yet (nothing's recorded). Playing starts the tape: Bess
-/// types the slip out line by line, and whatever is patched into a phone line
+/// types the words out line by line (locking on only printed the frequency), and whatever is patched into a phone line
 /// on the desk (scope, analyzer) shows the stand-in voices.
 final class TriggerModel {
     private let tuneIn: TuneInWatcher
     private let clarity: ClarityModel
     private let player: TransmissionPlayer
+    private let printer: PrinterModel
+    /// Runs only while something plays.
+    private var timer: Timer?
 
-    init(tuneIn: TuneInWatcher, clarity: ClarityModel, player: TransmissionPlayer) {
+    init(tuneIn: TuneInWatcher, clarity: ClarityModel, player: TransmissionPlayer, printer: PrinterModel) {
         self.tuneIn = tuneIn
         self.clarity = clarity
         self.player = player
+        self.printer = printer
     }
+
+    deinit { timer?.invalidate() }
 
     /// What a press would do right now.
     var action: Trigger.Action {
-        Trigger.action(held: clarity.state.held, found: tuneIn.status.nearestId, playing: player.playingId)
+        Trigger.action(held: clarity.state.held, found: tuneIn.status.nearestId, playing: player.slip?.id)
     }
 
     /// The key was pressed. Gives back what it did.
@@ -90,12 +96,36 @@ final class TriggerModel {
         switch action {
         case .play:
             if let entry = transmissionSchedule.first(where: { $0.id == tuneIn.status.nearestId }) {
-                player.play(entry.recording, slipId: entry.id, now: Date().timeIntervalSince1970)
+                keepWhatPrinted()  // of the one it's taking over from, if any
+                let now = Date().timeIntervalSince1970
+                player.play(entry.recording, slip: TuneInPrints.transmission(entry, now: now), now: now)
+                startKeeping()
             }
-        case .stop: player.stop()
+        case .stop:
+            keepWhatPrinted()
+            player.stop()
+            timer?.invalidate()
         case .nothing: break
         }
         return action
+    }
+
+    /// Put every line played so far on the roll, so it's still there after the
+    /// tape stops or the app closes. Lines not reached yet are left off.
+    private func keepWhatPrinted() {
+        player.advance(now: Date().timeIntervalSince1970)
+        guard let slip = player.slip, let tape = player.tape else { return }
+        printer.grow(LivePrint.heard(slip, through: tape.printedThroughSeconds))
+    }
+
+    /// Do that several times a second while it plays (the desk may not be on screen).
+    private func startKeeping() {
+        timer?.invalidate()
+        let timer = Timer(timeInterval: 1 / DeskTuning.printChecksPerSecond, repeats: true) { [weak self] _ in
+            self?.keepWhatPrinted()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 }
 

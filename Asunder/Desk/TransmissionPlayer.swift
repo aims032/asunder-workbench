@@ -16,9 +16,9 @@ import AsunderCore
 @Observable
 final class TransmissionPlayer {
     private(set) var transmission: Transmission
-    /// The id of the print-out that types along with the tape, or nil if
-    /// nothing is playing.
-    private(set) var playingId: String?
+    /// The whole print-out that types along with the tape, or nil if nothing
+    /// is playing.
+    private(set) var slip: Printout?
     /// The tape, or nil if nothing has been started since the app opened.
     private(set) var tape: Tape? {
         didSet { if tape?.startedAtSeconds != oldValue?.startedAtSeconds { onStartChange?(tape?.startedAtSeconds ?? 0) } }
@@ -30,16 +30,16 @@ final class TransmissionPlayer {
         self.transmission = transmission
     }
 
-    /// Play a transmission from the beginning. `slipId` is its print-out's id.
-    func play(_ transmission: Transmission, slipId: String, now: Double) {
+    /// Play a transmission from the beginning. `slip` is its whole print-out.
+    func play(_ transmission: Transmission, slip: Printout, now: Double) {
         self.transmission = transmission
-        playingId = slipId
+        self.slip = slip
         tape = .start(now: now)
     }
 
-    /// Stop. The print-out goes back to being shown whole.
+    /// Stop. The paper goes back to showing what's on the roll.
     func stop() {
-        playingId = nil
+        slip = nil
         tape = nil
     }
 

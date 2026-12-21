@@ -142,7 +142,7 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertEqual(Trigger.action(held: true, found: "b", playing: "a"), .play)
     }
 
-    func testTheLockOnSlipCanTypeAlongWithTheTape() {
+    func testTheWholeSlipTypesAlongWithTheTape() {
         let entry = transmissionSchedule[0]
         let slip = TuneInPrints.transmission(entry, now: 100)
         XCTAssertEqual(slip.lines.dropFirst().map(\.atSeconds), entry.recording.script.map(\.atSeconds))
@@ -151,6 +151,26 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertEqual(start.filter { !$0.isEmpty }, [TuningIn.dialLabel(entry)])
         let end = LivePrint.shown(slip, through: 1_000, charsPerSecond: 20)
         XCTAssertEqual(end, slip.lines.map(\.text))
+    }
+
+    func testTheWordsWaitForTrig() {
+        let entry = transmissionSchedule[0]
+        let whole = TuneInPrints.transmission(entry, now: 100)
+        let script = entry.recording.script
+        // Locking on: just the frequency.
+        var log = PrinterLog().adding(TuneInPrints.found(entry, now: 100)).log
+        XCTAssertEqual(log.printouts[0].lines.map(\.text), [TuningIn.dialLabel(entry)])
+        // Played as far as the second line, then stopped: the frequency and two lines.
+        log = log.growing(LivePrint.heard(whole, through: script[1].atSeconds))
+        XCTAssertEqual(log.printouts[0].lines.count, 3)
+        // Played again but stopped sooner, or locked on again: nothing is lost.
+        log = log.growing(LivePrint.heard(whole, through: 0))
+        log = log.adding(TuneInPrints.found(entry, now: 200)).log
+        XCTAssertEqual(log.printouts.count, 1)
+        XCTAssertEqual(log.printouts[0].lines.count, 3)
+        // Played to the end: all of it.
+        log = log.growing(LivePrint.heard(whole, through: entry.recording.durationSeconds))
+        XCTAssertEqual(log.printouts[0].lines, whole.lines)
     }
 
     func testATapeThatLoopedWhileNobodyLookedIsAllPrinted() {

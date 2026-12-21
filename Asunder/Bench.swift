@@ -55,7 +55,7 @@ final class Bench {
         self.tuneIn = tuneIn
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
-        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player)
+        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
         mark = MarkModel(tuneIn: tuneIn, printer: printer)
 
         // The cable between the two screens: whenever the switchboard changes, tell

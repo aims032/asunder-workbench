@@ -6,8 +6,9 @@ import Foundation
 //     with the word SIGNAL (TuneInTuning.noticeWord), a rough range like
 //     "207–208 MHz" and the time. No words from the transmission. It's a
 //     clue: something's out there, roughly here.
-//   - The TRANSMISSION itself: once you've locked on to it. Printing it again
-//     (finding it again later) brings a faded slip back to full ink.
+//   - The TRANSMISSION's own slip. Locking on prints only its frequency. The
+//     words wait for the TRIG key (Evan, Dec 21): each line joins the slip as
+//     it's played. Finding it again later brings a faded slip back to full ink.
 //
 // Pure logic: the app's watcher decides when, this only says what.
 
@@ -27,10 +28,17 @@ public enum TuneInPrints {
         ])
     }
 
-    /// The transmission's own slip, printed when you lock on: where it was found,
-    /// then its script (Evan's words, placeholders for now), all at once.
-    /// Each line carries its time, so when the TRIG key plays the transmission
-    /// the same slip types itself out again in step with it.
+    /// What prints when you lock on: where it was found, and no words. It has
+    /// the same id as the whole slip below, so the words join it later, and
+    /// locking on again never takes away words that were already played.
+    public static func found(_ entry: ScheduledTransmission, now: Double) -> Printout {
+        Printout(id: entry.id, transmission: entry.number, arrivedAtSeconds: now,
+                 lines: [PrintoutLine(text: TuningIn.dialLabel(entry))])
+    }
+
+    /// The transmission's whole slip: where it was found, then its script
+    /// (Evan's words, placeholders for now). Each line carries its time, so it
+    /// types itself out in step while the TRIG key plays the transmission.
     public static func transmission(_ entry: ScheduledTransmission, now: Double) -> Printout {
         var lines = [PrintoutLine(text: TuningIn.dialLabel(entry))]
         for line in entry.recording.script {
