@@ -945,8 +945,13 @@ public enum BenchTuning {
     /// refills at all is Evan's to decide. Set it to 0 and it never refills.
     public static let costRefillSeconds: Double = 60
 
-    /// How sharp the scope's beam is with CLARITY at zero, as a share of what
-    /// the FOCUS key is set to (0 to 1). CLARITY takes it the rest of the way.
+    /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
+    /// to 1. Higher = hold the stick longer first, and her side drains faster
+    /// while it's held. 0.6 is about 4 seconds of holding.
+    public static let focusFromClarity: Double = 0.6
+
+    /// How sharp the scope's beam is with CLARITY at zero, as a share of its
+    /// full sharpness, ScopeTuning.startFocus (0 to 1). CLARITY takes it the rest of the way.
     /// Smaller = a blurrier scope until you hold on her.
     public static let focusWithoutClarity: Double = 0.5
 

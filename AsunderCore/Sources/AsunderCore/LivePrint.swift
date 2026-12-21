@@ -50,7 +50,9 @@ public struct Tape: Equatable {
     /// to the start by itself, everything has been printed.
     public func advanced(duration: Double, now: Double) -> Tape {
         let at = seconds(duration: duration, now: now)
-        let looped = at < lastSeconds
+        // (The second check covers a tape nobody looked at for a whole loop: TRIG
+        // starts it on the bench, and the paper is on the desk.)
+        let looped = at < lastSeconds || now - startedAtSeconds >= duration
         let through = looped ? duration : max(printedThroughSeconds, at)
         return Tape(startedAtSeconds: startedAtSeconds, printedThroughSeconds: through, lastSeconds: at)
     }

@@ -97,10 +97,72 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertGreaterThan(ClarityState.focus(key: 0.8, clarity: 0.6), ClarityState.focus(key: 0.8, clarity: 0.3))
     }
 
+    // MARK: The FOCUS key
+
+    private let clear = ClarityState(clarity: 0.8, reserve: 1)
+
+    func testFocusOnlyCatchesAClearSignalYouAreLockedOn() {
+        XCTAssertTrue(clear.pressingFocus(locked: true).held)
+        XCTAssertFalse(clear.pressingFocus(locked: false).held)
+        let hazy = ClarityState(clarity: BenchTuning.focusFromClarity - 0.01, reserve: 1)
+        XCTAssertEqual(hazy.pressingFocus(locked: true), hazy)
+        XCTAssertFalse(ClarityState(clarity: 0.8, reserve: 0).pressingFocus(locked: true).held)
+    }
+
+    func testFocusKeepsTheClarityWithoutTheStickWhileHerSideDrains() {
+        let after = run(clear.pressingFocus(locked: true), 5, up: 0, locked: true)
+        XCTAssertTrue(after.held)
+        XCTAssertEqual(after.clarity, 0.8, accuracy: 1e-9)
+        XCTAssertLessThan(after.reserve, 1)
+        // The stick can still bring it up the rest of the way.
+        XCTAssertGreaterThan(run(clear.pressingFocus(locked: true), 1, up: 1, locked: true).clarity, 0.8)
+    }
+
+    func testWhatMakesFocusLetGo() {
+        let held = clear.pressingFocus(locked: true)
+        XCTAssertFalse(held.pressingFocus(locked: true).held)               // pressed again
+        XCTAssertFalse(run(held, 0.1, up: 0, locked: false).held)           // tuned away
+        XCTAssertFalse(run(held, 0.1, up: -1, locked: true).held)           // stick pulled down
+        let spent = run(held, BenchTuning.costDrainSeconds * 2, up: 0, locked: true)
+        XCTAssertFalse(spent.held)                                          // her side ran out
+        XCTAssertEqual(spent.clarity, 0)
+    }
+
+    // MARK: The TRIG key
+
+    func testTrigPlaysOnlyWhatFocusIsHolding() {
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: nil), .nothing)
+        XCTAssertEqual(Trigger.action(held: true, found: nil, playing: nil), .nothing)
+        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: nil), .play)
+    }
+
+    func testTrigAgainStopsItAndANewFindTakesOver() {
+        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: "a"), .stop)
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: "a"), .stop)
+        XCTAssertEqual(Trigger.action(held: true, found: "b", playing: "a"), .play)
+    }
+
+    func testTheLockOnSlipCanTypeAlongWithTheTape() {
+        let entry = transmissionSchedule[0]
+        let slip = TuneInPrints.transmission(entry, now: 100)
+        XCTAssertEqual(slip.lines.dropFirst().map(\.atSeconds), entry.recording.script.map(\.atSeconds))
+        // At the very start only the frequency is on the paper; at the end, everything.
+        let start = LivePrint.shown(slip, through: 0, charsPerSecond: 20)
+        XCTAssertEqual(start.filter { !$0.isEmpty }, [TuningIn.dialLabel(entry)])
+        let end = LivePrint.shown(slip, through: 1_000, charsPerSecond: 20)
+        XCTAssertEqual(end, slip.lines.map(\.text))
+    }
+
+    func testATapeThatLoopedWhileNobodyLookedIsAllPrinted() {
+        let tape = Tape.start(now: 100)
+        XCTAssertEqual(tape.advanced(duration: 16, now: 105).printedThroughSeconds, 5)
+        XCTAssertEqual(tape.advanced(duration: 16, now: 121).printedThroughSeconds, 16)
+    }
+
     // MARK: The scope's keys and mode
 
-    func testTheFourScopeKeys() {
-        XCTAssertEqual(ScopePanelState.keys, [.volts1, .volts2, .focus, .trigger])
+    func testTheKeysThatStepThroughSettings() {
+        XCTAssertEqual(ScopePanelState.keys, [.volts1, .volts2])
     }
 
     func testEveryTapChangesTheControlEvenAtTheEnd() {

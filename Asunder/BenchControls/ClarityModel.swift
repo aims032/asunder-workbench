@@ -33,18 +33,69 @@ final class ClarityModel {
 
     deinit { timer?.invalidate() }
 
+    /// Whether the dial is locked on a transmission.
+    private var locked: Bool { tuneIn.status.stage == .locked }
+    /// Whether pressing FOCUS now would catch the signal.
+    var canFocus: Bool { state.canFocus(locked: locked) }
+
+    /// The FOCUS key was pressed. Gives back true if it's holding afterwards.
+    @discardableResult
+    func pressFocus() -> Bool {
+        state = state.pressingFocus(locked: locked)
+        return state.held
+    }
+
     private func check() {
         let now = Date()
         let dt = now.timeIntervalSince(last)
         last = now
         let before = state
-        let after = before.stepped(by: dt, rawUp: stickUp, locked: tuneIn.status.stage == .locked)
+        let after = before.stepped(by: dt, rawUp: stickUp, locked: locked)
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
             || abs(after.reserve - before.reserve) > Self.smallestChange
+            || after.held != before.held
             // Always land exactly on the ends, so a bar never sticks a hair short.
             || (after.clarity != before.clarity && (after.clarity == 0 || after.clarity == 1))
             || (after.reserve != before.reserve && (after.reserve == 0 || after.reserve == 1))
         if moved { state = after }
+    }
+}
+
+/// THE TRIG KEY (Evan's bench flow, Dec 21): plays the transmission FOCUS is
+/// holding. What a press does is decided in AsunderCore/Trigger.swift.
+///
+/// There's no sound yet (nothing's recorded). Playing starts the tape: Bess
+/// types the slip out line by line, and whatever is patched into a phone line
+/// on the desk (scope, analyzer) shows the stand-in voices.
+final class TriggerModel {
+    private let tuneIn: TuneInWatcher
+    private let clarity: ClarityModel
+    private let player: TransmissionPlayer
+
+    init(tuneIn: TuneInWatcher, clarity: ClarityModel, player: TransmissionPlayer) {
+        self.tuneIn = tuneIn
+        self.clarity = clarity
+        self.player = player
+    }
+
+    /// What a press would do right now.
+    var action: Trigger.Action {
+        Trigger.action(held: clarity.state.held, found: tuneIn.status.nearestId, playing: player.playingId)
+    }
+
+    /// The key was pressed. Gives back what it did.
+    @discardableResult
+    func press() -> Trigger.Action {
+        let action = self.action
+        switch action {
+        case .play:
+            if let entry = transmissionSchedule.first(where: { $0.id == tuneIn.status.nearestId }) {
+                player.play(entry.recording, slipId: entry.id, now: Date().timeIntervalSince1970)
+            }
+        case .stop: player.stop()
+        case .nothing: break
+        }
+        return action
     }
 }
 

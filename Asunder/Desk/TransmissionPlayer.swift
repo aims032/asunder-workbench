@@ -9,12 +9,16 @@ import AsunderCore
 /// There's no sound yet. When there is, this is where it starts, and where a
 /// jump tells the audio to move too.
 ///
-/// What's NOT decided (don't build on it): when a transmission starts, whether
-/// a listener can replay one, and whether it loops. For now the only thing to
-/// play is the stand-in, it loops, and only the desk's test button starts it.
+/// The scope's TRIG key starts and stops it (Evan, Dec 21), and so does the
+/// desk's test button. What's NOT decided (don't build on it): whether a
+/// listener can replay one, and whether it loops. For now both are yes, and
+/// every recording is the stand-in.
 @Observable
 final class TransmissionPlayer {
-    let transmission: Transmission
+    private(set) var transmission: Transmission
+    /// The id of the print-out that types along with the tape, or nil if
+    /// nothing is playing.
+    private(set) var playingId: String?
     /// The tape, or nil if nothing has been started since the app opened.
     private(set) var tape: Tape? {
         didSet { if tape?.startedAtSeconds != oldValue?.startedAtSeconds { onStartChange?(tape?.startedAtSeconds ?? 0) } }
@@ -26,9 +30,17 @@ final class TransmissionPlayer {
         self.transmission = transmission
     }
 
-    /// Start the transmission from the beginning.
-    func start(now: Double) {
+    /// Play a transmission from the beginning. `slipId` is its print-out's id.
+    func play(_ transmission: Transmission, slipId: String, now: Double) {
+        self.transmission = transmission
+        playingId = slipId
         tape = .start(now: now)
+    }
+
+    /// Stop. The print-out goes back to being shown whole.
+    func stop() {
+        playingId = nil
+        tape = nil
     }
 
     /// Move to a moment that has already been printed.

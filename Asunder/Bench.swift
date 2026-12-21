@@ -24,6 +24,8 @@ final class Bench {
     let clarity: ClarityModel
     /// The analyzer's MARK key: what is pinned.
     let mark: MarkModel
+    /// The scope's TRIG key: plays what FOCUS is holding.
+    let trigger: TriggerModel
 
     /// Where the dial sits when the app opens: mid-band.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
@@ -51,7 +53,9 @@ final class Bench {
         scope = ScopeModel(switchboard: switchboard, player: player, needle: { dial.needle })
         let tuneIn = TuneInWatcher(dial: dial, printer: printer)
         self.tuneIn = tuneIn
-        clarity = ClarityModel(tuneIn: tuneIn)
+        let clarity = ClarityModel(tuneIn: tuneIn)
+        self.clarity = clarity
+        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player)
         mark = MarkModel(tuneIn: tuneIn, printer: printer)
 
         // The cable between the two screens: whenever the switchboard changes, tell

@@ -29,12 +29,12 @@ public enum TuneInPrints {
 
     /// The transmission's own slip, printed when you lock on: where it was found,
     /// then its script (Evan's words, placeholders for now), all at once.
-    /// (Typing it out in step with the audio, like the desk's TEST PRINT (LIVE),
-    /// waits on the open question of when a transmission starts playing.)
+    /// Each line carries its time, so when the TRIG key plays the transmission
+    /// the same slip types itself out again in step with it.
     public static func transmission(_ entry: ScheduledTransmission, now: Double) -> Printout {
         var lines = [PrintoutLine(text: TuningIn.dialLabel(entry))]
         for line in entry.recording.script {
-            lines.append(PrintoutLine(text: line.printedText))
+            lines.append(PrintoutLine(text: line.printedText, atSeconds: line.atSeconds))
         }
         return Printout(id: entry.id, transmission: entry.number, arrivedAtSeconds: now, lines: lines)
     }

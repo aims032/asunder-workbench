@@ -34,7 +34,8 @@ struct ContentView: View {
                         .frame(height: room * 3 / 5)
                         .padding(.top, 10)
                         .padding(.bottom, 12)
-                    ScopePanel(model: bench.scope, clarity: bench.clarity, haptics: bench.haptics)
+                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                               haptics: bench.haptics)
                         .frame(height: room * 2 / 5)
                         .padding(.bottom, 8)
                 }

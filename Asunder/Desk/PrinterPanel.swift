@@ -45,7 +45,7 @@ struct PrinterPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text((log.isRead(slip.id) ? "  " : "● ") + "TRANSMISSION " + Self.threeDigits(slip.transmission))
                 .printerSmall()
-            if player.tape != nil && slip.id == player.transmission.id {
+            if slip.id == player.playingId {
                 LiveLines(slip: slip, player: player)
             } else {
                 ForEach(slip.lines.indices, id: \.self) { i in
@@ -76,8 +76,9 @@ struct PrinterPanel: View {
             }
             testButton("TEST PRINT (LIVE)") {
                 let now = Date().timeIntervalSince1970
-                player.start(now: now)
-                model.receive(player.transmission.printout(arrivedAt: now))
+                let standIn = Transmission.standIn
+                player.play(standIn, slipId: standIn.id, now: now)
+                model.receive(standIn.printout(arrivedAt: now))
             }
         }
     }
