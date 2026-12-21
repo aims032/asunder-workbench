@@ -2,73 +2,64 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
+import type { MarkModel } from '../bench/MarkModel';
+import { ANALYZER_JACK, currentBandDisplay } from '../core';
 import type { BandPosition } from '../core';
 import { useStore } from '../desk/Store';
-import type { Store } from '../desk/Store';
-import type { TuneInStatus } from '../tunein/TuneInWatcher';
+import type { SwitchboardModel } from '../desk/SwitchboardModel';
 import { MONOSPACED_FONT } from '../fonts';
 import { hapticTick } from '../haptics/Haptics';
 import {
-  bandWidthHz,
-  hzLabel,
   initialPanel,
-  INPUT_NAMES,
-  panelChanged,
-  panelKnobStep,
-  panelNextInput,
   panelNextTraceMode,
-  panelNextView,
-  panelPress,
-  panelRbw,
   panelSpan,
   panelSweepSettings,
+  panelTapSpan,
   spanLabel,
   TRACE_MODE_NAMES,
-  VIEW_NAMES,
 } from './AnalyzerControls';
-import type { ActiveFunction, PanelState } from './AnalyzerControls';
-import type { AnalyzerModel } from './AnalyzerModel';
+import type { PanelState } from './AnalyzerControls';
+import type { AnalyzerInput, AnalyzerModel } from './AnalyzerModel';
 import { AnalyzerScreen } from './AnalyzerScreen';
-import { Knob } from './Knob';
 
-// THE ANALYZER AS A WHOLE INSTRUMENT: the screen, a row of keys under it, and
-// the big knob. The chassis, keys and knob are PLAIN PLACEHOLDERS (Confirmed
-// Nov 20: "screen real, chassis plain"); Evan's artwork for them comes in
-// Phase 4. Each key's look is in PanelKey, apart from what it does.
-
-const KNOB_SIZE = 64;
-
-/**
- * Placeholder LOCK lamp: dark until the dial is locked on a transmission,
- * then it brightens over the hold (TuneInTuning.lockHoldSeconds) and stays
- * fully lit once Bess has printed it. It says nothing about how close you
- * are before that: finding it is your job, the analyzer's picture is the guide.
- */
-function LockLamp({ status }: { status: Store<TuneInStatus> }) {
-  const now = useStore(status);
-  const glow = now.stage === 'locked' ? 0.35 + 0.65 * now.hold : 0;
-  return (
-    <View style={styles.lamp}>
-      <View style={[styles.lampLight, { opacity: 0.15 + 0.85 * glow }]} />
-      <Text style={styles.keyName}>LOCK</Text>
-    </View>
-  );
-}
+// THE ANALYZER AS A WHOLE INSTRUMENT: the screen and a row of keys under it.
+// The chassis and keys are PLAIN PLACEHOLDERS (Confirmed Nov 20: "screen
+// real, chassis plain"); Evan's artwork for them comes in Phase 4. Each key's
+// look is in PanelKey, apart from what it does.
+//
+// THE KEYS (wireframe, Dec 20): three, each one tap.
+//   SPAN   how wide a slice of the band the screen shows. Each tap is one
+//          step closer in, then back round to the whole band.
+//   TRACE  how the trace is drawn (Clear Write, Average, Max Hold).
+//   MARK   pins the transmission you're locked on (bench/MarkModel.ts).
+// The big knob is gone: the joystick beside the readout fine-tunes instead.
+// RES BW, REF, VIEW and INPUT have no key now. The first three stay where
+// they start; the input follows the cord board (see below).
 
 /** Placeholder key: a plain box with its name, and its setting under it. Lit when active. */
 function PanelKey({
   name,
   value,
   lit,
+  lamp = false,
   onPress,
 }: {
   name: string;
   value: string;
   lit: boolean;
+  /** Give the key a small lamp in its corner, bright when `lit` (the MARK key). */
+  lamp?: boolean;
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={[styles.key, lit && styles.keyLit]}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.key, lit && styles.keyLit]}
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      accessibilityValue={{ text: value }}
+    >
+      {lamp ? <View style={[styles.keyLamp, { opacity: lit ? 1 : 0.2 }]} /> : null}
       <Text style={styles.keyName}>{name}</Text>
       <Text style={styles.keyValue} numberOfLines={1}>
         {value}
@@ -80,77 +71,64 @@ function PanelKey({
 export function AnalyzerPanel({
   model,
   needle,
-  tuneIn,
+  switchboard,
+  mark,
 }: {
   model: AnalyzerModel;
   needle: SharedValue<BandPosition>;
-  tuneIn: Store<TuneInStatus>;
+  switchboard: SwitchboardModel;
+  mark: MarkModel;
 }) {
-  const [panel, setPanel] = useState<PanelState>(initialPanel);
+  const [keys, setKeys] = useState<PanelState>(initialPanel);
 
-  // Whenever the panel changes, hand the sweep its new settings.
+  // THE INPUT PICKS ITSELF (Dec 20: the INPUT key left the panel). Plug the
+  // analyzer's cord into a phone line on the desk and it reads that line;
+  // pull it out and it goes back to the radio band.
+  const board = useStore(switchboard.board);
+  const input: AnalyzerInput = board.cables[ANALYZER_JACK] ? 'line' : 'band';
+  const panel: PanelState = { ...keys, input };
+
+  // Whenever the keys or the input change, hand the sweep its new settings.
   useEffect(() => {
-    model.settings.value = panelSweepSettings(panel);
-    model.input.value = panel.input;
-  }, [panel, model]);
+    model.settings.value = panelSweepSettings(keys);
+    model.input.value = input;
+  }, [keys, input, model]);
 
-  const press = useCallback((key: ActiveFunction) => {
+  const tapSpan = useCallback(() => {
     hapticTick(0.4);
-    setPanel((p) => panelPress(p, key));
-  }, []);
-
-  const knobStep = useCallback((direction: number) => {
-    setPanel((p) => {
-      const next = panelKnobStep(p, direction);
-      return panelChanged(p, next) ? next : p;
-    });
+    setKeys(panelTapSpan);
   }, []);
 
   const nextTraceMode = useCallback(() => {
     hapticTick(0.4);
-    setPanel(panelNextTraceMode);
+    setKeys(panelNextTraceMode);
     model.clearCount.value += 1; // a new trace mode starts a fresh trace
   }, [model]);
 
-  const nextInput = useCallback(() => {
-    hapticTick(0.4);
-    setPanel(panelNextInput);
-  }, []);
+  // MARK: a firm tick when it pins something, a soft one when it doesn't.
+  const pin = useStore(mark.pin);
+  const pressMark = useCallback(() => {
+    hapticTick(mark.press() ? 0.8 : 0.2);
+  }, [mark]);
 
-  const nextView = useCallback(() => {
-    hapticTick(0.4);
-    setPanel(panelNextView);
-  }, []);
-
-  // What each key shows under its name. The widths are read at the dial's
-  // current spot, so they're only approximate as the dial moves (the screen's
+  // What each key shows under its name. The span is read at the dial's
+  // current spot, so it's only approximate as the dial moves (the screen's
   // own bottom line is the exact one).
-  const here = needle.value;
-  const spanValue = spanLabel(here, panelSpan(panel));
-  const rbwValue =
-    (panel.rbwIndex === null ? 'Auto ' : '#') + hzLabel(bandWidthHz(here, panelRbw(panel)));
+  const spanValue = spanLabel(needle.value, panelSpan(panel));
+  const markValue =
+    pin === null
+      ? '---'
+      : `${currentBandDisplay.labelAt(pin.position)} ${currentBandDisplay.unitAt(pin.position)}`;
 
   return (
     <View style={styles.chassis}>
       <View style={styles.screen}>
-        <AnalyzerScreen model={model} needle={needle} panel={panel} />
+        <AnalyzerScreen model={model} needle={needle} panel={panel} pinned={pin?.position ?? null} />
       </View>
-      <View style={styles.controls}>
-        <View style={styles.keys}>
-          <PanelKey name="SPAN" value={spanValue} lit={panel.active === 'span'} onPress={() => press('span')} />
-          <PanelKey name="RES BW" value={rbwValue} lit={panel.active === 'rbw'} onPress={() => press('rbw')} />
-          <PanelKey
-            name="REF"
-            value={`${panel.referenceDb} dBm`}
-            lit={panel.active === 'reference'}
-            onPress={() => press('reference')}
-          />
-          <PanelKey name="TRACE" value={TRACE_MODE_NAMES[panel.traceMode]} lit={false} onPress={nextTraceMode} />
-          <PanelKey name="VIEW" value={VIEW_NAMES[panel.view]} lit={false} onPress={nextView} />
-          <PanelKey name="INPUT" value={INPUT_NAMES[panel.input]} lit={false} onPress={nextInput} />
-          <LockLamp status={tuneIn} />
-        </View>
-        <Knob size={KNOB_SIZE} onStep={knobStep} />
+      <View style={styles.keys}>
+        <PanelKey name="SPAN" value={spanValue} lit={false} onPress={tapSpan} />
+        <PanelKey name="TRACE" value={TRACE_MODE_NAMES[panel.traceMode]} lit={false} onPress={nextTraceMode} />
+        <PanelKey name="MARK" value={markValue} lit={pin !== null} lamp onPress={pressMark} />
       </View>
     </View>
   );
@@ -168,15 +146,18 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   keys: {
-    flex: 1,
     flexDirection: 'row',
-    gap: 4,
+    gap: 6,
+  },
+  keyLamp: {
+    position: 'absolute',
+    left: 6,
+    top: 6,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#ffb020',
   },
   key: {
     flex: 1,
@@ -188,20 +169,8 @@ const styles = StyleSheet.create({
     borderColor: '#2e3134',
     alignItems: 'center',
   },
-  lamp: {
-    width: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  lampLight: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#ffb020', // amber, like the lit keys
-  },
   keyLit: {
-    borderColor: '#ffb020', // amber: "this is what the knob changes"
+    borderColor: '#ffb020', // amber: something is pinned
   },
   keyName: {
     fontFamily: MONOSPACED_FONT,

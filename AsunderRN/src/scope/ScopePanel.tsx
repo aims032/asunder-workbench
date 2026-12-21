@@ -3,20 +3,22 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { Knob } from '../analyzer/Knob';
+import { ClarityGauge } from '../bench/ClarityGauge';
 import {
-  SCOPE_KNOBS,
+  clarityFocus,
+  SCOPE_JACK,
+  SCOPE_KEYS,
+  scopeAutoMode,
   scopeKnobLabel,
-  scopeModes,
   scopePanelInitial,
+  scopePanelTap,
   scopePanelTime,
   scopePanelTriggerLevel,
-  scopePanelTurn,
-  scopePanelValue,
   scopePanelVolts,
-  ScopeTuning,
 } from '../core';
-import type { BandPosition, ScopeDrawMode, ScopeKnob, ScopePanelState } from '../core';
+import type { BandPosition, ClarityState, ScopeKnob, ScopePanelState } from '../core';
+import { useStore } from '../desk/Store';
+import type { Store } from '../desk/Store';
 import type { SwitchboardModel } from '../desk/SwitchboardModel';
 import type { TransmissionPlayer } from '../desk/TransmissionPlayer';
 import { MONOSPACED_FONT } from '../fonts';
@@ -24,26 +26,32 @@ import { hapticTick } from '../haptics/Haptics';
 import { ScopeScreen } from './ScopeScreen';
 import type { WaveSettings } from './WaveTrace';
 
-// THE SCOPE, WHOLE: its screen, its mode switch and its controls.
+// THE SCOPE, WHOLE: its screen, its four keys and the CLARITY gauge.
 //
-// HOW THE CONTROLS FIT (Nov 25): eight separate knobs in a row were too
-// tight on a phone (Evan). So it works like the analyzer's panel: each
-// control is a KEY showing its name and value. Tap a key to pick it, then
-// turn the one big knob to change it. A real bench scope has a knob per
-// control; whether the finished art goes back to that is Evan's call.
+// HOW THE CONTROLS FIT (wireframe, Dec 20): four keys in two rows, with the
+// gauge to their right.
+//   CH 1    how tall our side's wave is drawn (Volts/div, channel 1).
+//   CH 2    the same for her side (channel 2).
+//   FOCUS   how sharp the beam is.
+//   TRIG    the level the wave must climb through before each sweep starts.
+// Each TAP moves that control one click and goes round again at the end
+// (core/ScopePanel.ts). The big knob is gone. So is the mode switch: the
+// scope picks Waveform, XY or Picture from the phone line patched into it
+// (ScopeTuning.lineModes). Time, Position and Intensity have no key now and
+// stay where they start.
 //
-// What each control does and what one click changes is in
-// core/ScopePanel.ts. This file only lays them out and passes the settings
-// to the screen. PLACEHOLDER LOOK: plain discs and words. The real panel
-// (a classic bench scope, cream or grey, round knobs) is Evan's artwork;
-// the knob's turning (analyzer/Knob.tsx) is already separate from its
-// picture so the art can drop in.
+// The beam is also held a little soft until you build CLARITY with the
+// joystick (core/Clarity.ts): FOCUS sets how sharp it can get, CLARITY how
+// much of that you have.
+//
+// PLACEHOLDER LOOK: plain boxes and words. The real panel (a classic bench
+// scope, cream or grey) is Evan's artwork.
 //
 // Settings start fresh each time the app opens. Whether they should be
 // remembered is still an open question, so nothing is saved.
 
-/** The short name printed over each knob. */
-const KNOB_NAMES: Record<ScopeKnob, string> = {
+/** The name printed on each key. */
+const KEY_NAMES: Record<ScopeKnob, string> = {
   time: 'TIME',
   volts1: 'CH 1',
   volts2: 'CH 2',
@@ -54,8 +62,8 @@ const KNOB_NAMES: Record<ScopeKnob, string> = {
   trigger: 'TRIG',
 };
 
-/** The full name a screen reader says for each knob. */
-const KNOB_SPOKEN: Record<ScopeKnob, string> = {
+/** The full name a screen reader says for each key. */
+const KEY_SPOKEN: Record<ScopeKnob, string> = {
   time: 'Time per division',
   volts1: 'Volts per division, channel 1',
   volts2: 'Volts per division, channel 2',
@@ -66,13 +74,12 @@ const KNOB_SPOKEN: Record<ScopeKnob, string> = {
   trigger: 'Trigger level',
 };
 
-const MODE_NAMES: Record<ScopeDrawMode, string> = {
-  waveform: 'WAVEFORM',
-  xy: 'XY',
-  picture: 'PICTURE',
-};
-
-const KNOB_SIZE = 84;
+/**
+ * CLARITY is worked out many times a second, but the beam only needs
+ * redrawing when its sharpness has changed enough to see: this many steps
+ * from soft to sharp.
+ */
+const FOCUS_STEPS = 20;
 
 /** The settings the drawing reads every frame, worked out from the panel. */
 function waveSettings(panel: ScopePanelState): WaveSettings {
@@ -86,33 +93,25 @@ function waveSettings(panel: ScopePanelState): WaveSettings {
   };
 }
 
-/** One control's key: its name and value. Lit when the big knob is set to change it. */
+/** One control's key: its name and value. Tap to move it one click. */
 function PanelKey({
   knob,
   value,
-  lit,
-  onPick,
-  onTurn,
+  onTap,
 }: {
   knob: ScopeKnob;
   value: string;
-  lit: boolean;
-  onPick: (knob: ScopeKnob) => void;
-  onTurn: (knob: ScopeKnob, direction: number) => void;
+  onTap: (knob: ScopeKnob) => void;
 }) {
   return (
     <Pressable
-      style={[styles.key, lit && styles.keyLit]}
-      onPress={() => onPick(knob)}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={KNOB_SPOKEN[knob]}
+      style={styles.key}
+      onPress={() => onTap(knob)}
+      accessibilityRole="button"
+      accessibilityLabel={KEY_SPOKEN[knob]}
       accessibilityValue={{ text: value }}
-      accessibilityState={{ selected: lit }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(event) => onTurn(knob, event.nativeEvent.actionName === 'increment' ? 1 : -1)}
     >
-      <Text style={styles.keyName}>{KNOB_NAMES[knob]}</Text>
+      <Text style={styles.keyName}>{KEY_NAMES[knob]}</Text>
       <Text style={styles.keyValue} numberOfLines={1}>
         {value}
       </Text>
@@ -124,40 +123,34 @@ export function ScopePanel({
   needle,
   switchboard,
   player,
+  clarity,
 }: {
   needle: SharedValue<BandPosition>;
   switchboard: SwitchboardModel;
   player: TransmissionPlayer;
+  /** The CLARITY gauge's two bars (bench/ClarityModel.ts). */
+  clarity: Store<ClarityState>;
 }) {
   const [panel, setPanel] = useState<ScopePanelState>(scopePanelInitial);
-  /** Which control the big knob changes right now. */
-  const [active, setActive] = useState<ScopeKnob>('time');
 
-  // Whenever a knob moves, hand the drawing its new settings.
+  // Whenever a key is tapped, hand the drawing its new settings.
   const settings = useSharedValue<WaveSettings>(waveSettings(panel));
   useEffect(() => {
     settings.value = waveSettings(panel);
   }, [panel, settings]);
 
-  // (Knob.tsx already gives a haptic tick for every click.)
-  const turn = useCallback((knob: ScopeKnob, direction: number) => {
-    setPanel((p) => {
-      const next = scopePanelTurn(p, knob, direction);
-      return scopePanelValue(next, knob) === scopePanelValue(p, knob) ? p : next;
-    });
-  }, []);
-
-  const pick = useCallback((knob: ScopeKnob) => {
+  const tap = useCallback((knob: ScopeKnob) => {
     hapticTick(0.4);
-    setActive(knob);
+    setPanel((p) => scopePanelTap(p, knob));
   }, []);
 
-  const turnActive = useCallback((direction: number) => turn(active, direction), [active, turn]);
+  // How the scope draws follows the line patched into it.
+  const board = useStore(switchboard.board);
+  const mode = scopeAutoMode(board.cables[SCOPE_JACK] ?? null);
 
-  const pickMode = useCallback((mode: ScopeDrawMode) => {
-    hapticTick(0.4);
-    setPanel((p) => ({ ...p, mode }));
-  }, []);
+  // The beam's sharpness: the FOCUS key, held back until CLARITY is built.
+  const held = useStore(clarity).clarity;
+  const focus = clarityFocus(panel.focus, Math.round(held * FOCUS_STEPS) / FOCUS_STEPS);
 
   return (
     <View style={styles.chassis}>
@@ -166,43 +159,20 @@ export function ScopePanel({
           needle={needle}
           switchboard={switchboard}
           player={player}
-          mode={panel.mode}
+          mode={mode}
           settings={settings}
           intensity={panel.intensity}
-          focus={panel.focus}
+          focus={focus}
         />
-      </View>
-
-      <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="Scope mode">
-        {scopeModes().map((mode) => (
-          <Pressable
-            key={mode}
-            style={[styles.mode, panel.mode === mode && styles.modeOn]}
-            hitSlop={6}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: panel.mode === mode }}
-            accessibilityLabel={MODE_NAMES[mode]}
-            onPress={() => pickMode(mode)}
-          >
-            <Text style={[styles.modeText, panel.mode === mode && styles.modeTextOn]}>{MODE_NAMES[mode]}</Text>
-          </Pressable>
-        ))}
       </View>
 
       <View style={styles.controls}>
         <View style={styles.keys}>
-          {SCOPE_KNOBS.map((knob) => (
-            <PanelKey
-              key={knob}
-              knob={knob}
-              value={scopeKnobLabel(panel, knob)}
-              lit={active === knob}
-              onPick={pick}
-              onTurn={turn}
-            />
+          {SCOPE_KEYS.map((knob) => (
+            <PanelKey key={knob} knob={knob} value={scopeKnobLabel(panel, knob)} onTap={tap} />
           ))}
         </View>
-        <Knob size={KNOB_SIZE} onStep={turnActive} degreesPerStep={ScopeTuning.knobDegreesPerStep} />
+        <ClarityGauge state={clarity} />
       </View>
     </View>
   );
@@ -218,34 +188,11 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  modes: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  mode: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: '#26292c',
-  },
-  modeOn: {
-    backgroundColor: '#3a3d40',
-  },
-  modeText: {
-    fontFamily: MONOSPACED_FONT,
-    fontSize: 10,
-    color: '#7d858a',
-  },
-  modeTextOn: {
-    color: '#e6e6e6',
-  },
   controls: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     marginTop: 8,
-    gap: 10,
+    gap: 8,
   },
   keys: {
     flex: 1,
@@ -254,18 +201,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   key: {
-    // Four keys to a row.
-    flexBasis: '22%',
+    // Two keys to a row.
+    flexBasis: '45%',
     flexGrow: 1,
     paddingVertical: 6,
     borderRadius: 6,
     backgroundColor: '#26292c',
-    borderWidth: 1,
-    borderColor: 'transparent',
     alignItems: 'center',
-  },
-  keyLit: {
-    borderColor: '#f0b23a',
   },
   keyName: {
     fontFamily: MONOSPACED_FONT,

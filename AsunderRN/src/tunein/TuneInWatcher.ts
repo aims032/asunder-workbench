@@ -52,7 +52,7 @@ export interface TuneInWatcher {
 }
 
 /** The time printed on a notice slip, on the listener's own clock: "02:10". */
-function clockText(nowSeconds: number): string {
+export function clockText(nowSeconds: number): string {
   const d = new Date(nowSeconds * 1000);
   const two = (n: number) => (n < 10 ? '0' : '') + n;
   return `${two(d.getHours())}:${two(d.getMinutes())}`;

@@ -1,9 +1,12 @@
 import {
+  SCOPE_KEYS,
   SCOPE_KNOBS,
+  scopeAutoMode,
   scopeKnobLabel,
   scopeModes,
   scopePanelInitial,
   scopePanelNextMode,
+  scopePanelTap,
   scopePanelTime,
   scopePanelTriggerLevel,
   scopePanelTurn,
@@ -127,5 +130,90 @@ describe('what the knobs read', () => {
     }
     expect(scopeKnobLabel(panel, 'time')).toBe('2 ms');
     expect(scopeKnobLabel(panel, 'trigger')).toBe('1.25');
+  });
+});
+
+describe('tapping a key (Dec 20: keys step, no knob)', () => {
+  /** Tap a key `taps` times. */
+  function tap(panel: ScopePanelState, knob: ScopeKnob, taps: number): ScopePanelState {
+    let next = panel;
+    for (let i = 0; i < taps; i += 1) {
+      next = scopePanelTap(next, knob);
+    }
+    return next;
+  }
+
+  test('the four keys on the panel are CH 1, CH 2, FOCUS and TRIG', () => {
+    expect(SCOPE_KEYS).toEqual(['volts1', 'volts2', 'focus', 'trigger']);
+  });
+
+  test('one tap is one click clockwise', () => {
+    const panel = scopePanelInitial();
+    for (const knob of SCOPE_KEYS) {
+      const clicked = scopePanelTurn(panel, knob, 1);
+      if (scopePanelValue(clicked, knob) !== scopePanelValue(panel, knob)) {
+        expect(scopePanelTap(panel, knob)).toEqual(clicked);
+      }
+    }
+  });
+
+  test('every tap changes the control, even at the end of its range', () => {
+    for (const knob of SCOPE_KNOBS) {
+      let panel = scopePanelInitial();
+      for (let i = 0; i < 60; i += 1) {
+        const next = scopePanelTap(panel, knob);
+        expect(scopePanelValue(next, knob)).not.toBe(scopePanelValue(panel, knob));
+        panel = next;
+      }
+    }
+  });
+
+  test('tapping CH 1 goes round every Volts/div and comes back to where it began', () => {
+    const start = scopePanelInitial();
+    const seen = new Set<number>();
+    let panel = start;
+    for (let i = 0; i < ScopeTuning.voltsSteps.length; i += 1) {
+      seen.add(scopePanelVolts(panel, 1));
+      panel = scopePanelTap(panel, 'volts1');
+    }
+    expect(seen.size).toBe(ScopeTuning.voltsSteps.length);
+    expect(scopePanelVolts(panel, 1)).toBe(scopePanelVolts(start, 1));
+  });
+
+  test('FOCUS goes from sharp round to soft, and stays in range', () => {
+    const sharp = { ...scopePanelInitial(), focus: 1 };
+    expect(scopePanelTap(sharp, 'focus').focus).toBe(0);
+    const panel = tap(scopePanelInitial(), 'focus', 37);
+    expect(panel.focus).toBeGreaterThanOrEqual(0);
+    expect(panel.focus).toBeLessThanOrEqual(1);
+  });
+
+  test('a tap only touches its own control', () => {
+    const panel = scopePanelInitial();
+    const after = scopePanelTap(panel, 'trigger');
+    expect({ ...after, triggerSquares: panel.triggerSquares }).toEqual(panel);
+  });
+});
+
+describe('the mode the scope picks by itself (Dec 20: no mode switch)', () => {
+  test('nothing patched in draws as a waveform', () => {
+    expect(scopeAutoMode(null)).toBe('waveform');
+  });
+
+  test('a line that is not listed draws as a waveform', () => {
+    expect(scopeAutoMode('no-such-line')).toBe('waveform');
+  });
+
+  test('a listed line draws the way ScopeTuning.lineModes says', () => {
+    for (const line of Object.keys(ScopeTuning.lineModes)) {
+      expect(scopeAutoMode(line)).toBe(ScopeTuning.lineModes[line]);
+    }
+  });
+
+  test('every way of drawing is still reachable from some line', () => {
+    const reachable = new Set(Object.keys(ScopeTuning.lineModes).map((line) => scopeAutoMode(line)));
+    for (const mode of scopeModes()) {
+      expect(reachable.has(mode)).toBe(true);
+    }
   });
 });

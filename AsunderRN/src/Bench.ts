@@ -2,8 +2,15 @@ import { initialPanel, panelSweepSettings } from "./analyzer/AnalyzerControls";
 import { createAnalyzerModel } from "./analyzer/AnalyzerModel";
 import type { AnalyzerModel } from "./analyzer/AnalyzerModel";
 import { createReceiverAudio } from "./audio/ReceiverAudio";
+import { createClarityModel } from "./bench/ClarityModel";
+import type { ClarityModel } from "./bench/ClarityModel";
+import { createMarkModel } from "./bench/MarkModel";
+import type { MarkModel } from "./bench/MarkModel";
 import { ANALYZER_JACK } from "./core";
 import type { ReceiverAudio } from "./audio/ReceiverAudio.types";
+import { makeMutable } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
+
 import { createDialModel, DIAL_START } from "./dial/DialModel";
 import type { DialModel } from "./dial/DialModel";
 import { createPrinterModel } from "./desk/PrinterModel";
@@ -35,6 +42,16 @@ export interface Bench {
   player: TransmissionPlayer;
   /** Watches the dial for transmissions: notices, lock-on, printing (src/tunein). */
   tuneIn: TuneInWatcher;
+  /**
+   * Where the joystick is, down to up: -1 to 1. The joystick writes it and
+   * the CLARITY gauge reads it. (Its left-to-right twin lives on the dial,
+   * `dial.stickAcross`, because that one fine-tunes.)
+   */
+  stickUp: SharedValue<number>;
+  /** The CLARITY gauge on the scope (src/bench/ClarityModel.ts). */
+  clarity: ClarityModel;
+  /** The analyzer's MARK key: what is pinned (src/bench/MarkModel.ts). */
+  mark: MarkModel;
 }
 
 export function createBench(): Bench {
@@ -65,6 +82,9 @@ export function createBench(): Bench {
   const dial = createDialModel(audio);
   const printer = createPrinterModel(createPrinterStorage());
 
+  const tuneIn = createTuneInWatcher(dial, printer);
+  const stickUp = makeMutable(0);
+
   return {
     audio: audio,
     dial: dial,
@@ -72,6 +92,9 @@ export function createBench(): Bench {
     printer: printer,
     switchboard: switchboard,
     player: player,
-    tuneIn: createTuneInWatcher(dial, printer),
+    tuneIn: tuneIn,
+    stickUp: stickUp,
+    clarity: createClarityModel(stickUp, tuneIn.status),
+    mark: createMarkModel(tuneIn.status, printer),
   };
 }

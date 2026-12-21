@@ -10,6 +10,13 @@ import type { AnalyzerInput } from './AnalyzerModel';
 // It works the way the Keysight's front panel does: you press a key to pick
 // the "active function" (Span, RBW or Ref Level), then the knob changes it.
 // Trace and View are keys that step through their choices each time you press.
+//
+// SINCE DEC 20 (wireframe): the knob is gone and the panel has three keys:
+// SPAN, TRACE and MARK. SPAN now steps on each tap too (panelTapSpan).
+// RES BW stays on Auto, REF and VIEW stay where they start, and the input
+// follows the cord board by itself (AnalyzerPanel.tsx). The knob's code below
+// (panelKnobStep, panelPress) has no key reaching it now; it is kept so those
+// controls can come back.
 
 /** What the knob is set to change. */
 export type ActiveFunction = 'span' | 'rbw' | 'reference';
@@ -90,6 +97,15 @@ export function panelKnobStep(panel: PanelState, direction: number): PanelState 
       return { ...panel, referenceDb };
     }
   }
+}
+
+/**
+ * One TAP of the SPAN key: one step narrower (a closer look), and from the
+ * narrowest back round to the whole band.
+ */
+export function panelTapSpan(panel: PanelState): PanelState {
+  // spanSteps runs widest first, so "narrower" is a bigger index.
+  return { ...panel, spanIndex: (panel.spanIndex + 1) % AnalyzerTuning.spanSteps.length };
 }
 
 /** Did that step actually change anything? (No tick at the end of a range.) */

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnalyzerPanel } from './analyzer/AnalyzerPanel';
 import type { Bench } from './Bench';
+import { Joystick } from './bench/Joystick';
+import { LockLamp } from './bench/LockLamp';
 import { ClockLine } from './ClockLine';
 import { currentBandDisplay } from './core';
 import { BandScaleView } from './dial/BandScaleView';
@@ -14,12 +16,17 @@ import { Readout } from './Readout';
 import { ScopePanel } from './scope/ScopePanel';
 
 /**
- * The bench, placeholder layout: the clock up top, the spectrum analyzer
- * taking most of the screen (Confirmed Nov 20: analyzer on top, dial at the
- * bottom), then the readout, scale and wheel under the thumb. Plain drawings
- * only: the real look is Evan's artwork in Phase 4. The scope sits under
- * the analyzer for now; where it really goes is still open (Instruments §0).
+ * The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
+ * "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
+ * the clock line, the analyzer with its three keys, the scope with its four
+ * keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
+ * the joystick, then the printed scale and the wheel under the thumb.
+ * Plain drawings only: the real look is Evan's artwork in Phase 4.
  */
+
+/** How big the joystick is, in screen points (68 in the wireframe). */
+const JOYSTICK_SIZE = 68;
+
 export function ContentView({ bench }: { bench: Bench }) {
   const display = currentBandDisplay;
   const dial = bench.dial;
@@ -47,14 +54,30 @@ export function ContentView({ bench }: { bench: Bench }) {
       </View>
 
       <View style={styles.analyzer}>
-        <AnalyzerPanel model={bench.analyzer} needle={dial.needle} tuneIn={bench.tuneIn.status} />
+        <AnalyzerPanel
+          model={bench.analyzer}
+          needle={dial.needle}
+          switchboard={bench.switchboard}
+          mark={bench.mark}
+        />
       </View>
 
       <View style={styles.scope}>
-        <ScopePanel needle={dial.needle} switchboard={bench.switchboard} player={bench.player} />
+        <ScopePanel
+          needle={dial.needle}
+          switchboard={bench.switchboard}
+          player={bench.player}
+          clarity={bench.clarity.state}
+        />
       </View>
 
-      <Readout needle={dial.needle} display={display} startAt={DIAL_START} />
+      <View style={styles.readoutRow}>
+        <View style={styles.readout}>
+          <Readout needle={dial.needle} display={display} startAt={DIAL_START} />
+        </View>
+        <LockLamp status={bench.tuneIn.status} />
+        <Joystick size={JOYSTICK_SIZE} across={dial.stickAcross} up={bench.stickUp} />
+      </View>
 
       <View style={styles.scale}>
         <BandScaleView needle={dial.needle} display={display} />
@@ -84,9 +107,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   scope: {
-    flex: 3,
+    // The wireframe gives the scope about two thirds of the analyzer's height.
+    flex: 2,
     marginHorizontal: 10,
-    marginBottom: 12,
+    marginBottom: 8,
+  },
+  readoutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 20,
+    gap: 12,
+  },
+  readout: {
+    flex: 1,
   },
   scale: {
     height: 44,

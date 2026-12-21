@@ -9,6 +9,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AnalyzerTuning } from '../core';
 import { hapticTick } from '../haptics/Haptics';
 
+// NOT ON THE BENCH RIGHT NOW (Dec 20 wireframe: one joystick replaced the
+// two round knobs; see bench/Joystick.tsx). Kept, like the hidden knobs in
+// the wireframe, so it can come back.
+//
 // THE BIG KNOB (the Keysight's front-panel "RPG" knob): turn it and it steps
 // whatever key is active, one step per AnalyzerTuning.knobDegreesPerStep.
 //

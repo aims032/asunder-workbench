@@ -16,7 +16,7 @@ import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-
 import type { FrameInfo, SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { AnalyzerTuning, currentBandDisplay, lineHzAt, LineTuning, TuneInTuning } from '../core';
+import { AnalyzerTuning, bandDistance, currentBandDisplay, lineHzAt, LineTuning, TuneInTuning } from '../core';
 import type { AnalyzerTrace, BandPosition } from '../core';
 import { MONOSPACED_FONT } from '../fonts';
 import {
@@ -129,10 +129,13 @@ export function AnalyzerScreen({
   model,
   needle,
   panel,
+  pinned,
 }: {
   model: AnalyzerModel;
   needle: SharedValue<BandPosition>;
   panel: PanelState;
+  /** Where the MARK key pinned a transmission, or null if nothing is pinned. */
+  pinned: BandPosition | null;
 }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [readout, setReadout] = useState<ScreenReadout>({ center: needle.value, markerDb: -200, line: null });
@@ -303,6 +306,20 @@ export function AnalyzerScreen({
 
   const spectroX = useDerivedValue(() => -model.nudge.value * (size.width / (AnalyzerTuning.points - 1)));
 
+  // MARK: The pin
+
+  // The MARK key's pin: a thin upright line that stays on the transmission
+  // it was dropped on while the trace slides under the dial. Off the edge of
+  // the screen (or with nothing pinned) it's parked out of sight.
+  const pinSpan = panelSpan(panel);
+  const pinX = useDerivedValue(() => {
+    if (pinned === null) {
+      return -10;
+    }
+    const across = 0.5 + bandDistance(needle.value, pinned) / pinSpan;
+    return across < 0 || across > 1 ? -10 : across * size.width;
+  });
+
   // MARK: The words around the edge
 
   const span = panelSpan(panel);
@@ -361,6 +378,9 @@ export function AnalyzerScreen({
           </Path>
           <Path path={tracePath} style="stroke" strokeWidth={1.2} color={SCREEN.trace} />
           <Path path={markerPath} style="fill" color={SCREEN.marker} />
+          {onLine ? null : (
+            <Rect x={pinX} y={0} width={1.5} height={size.height} color={SCREEN.marker} opacity={0.7} />
+          )}
           {onLine || size.width === 0 ? null : (
             <>
               <Rect x={zoomBox.x} y={zoomBox.y} width={zoomBox.width} height={zoomBox.height} color={SCREEN.glass} />

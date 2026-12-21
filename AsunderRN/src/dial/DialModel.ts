@@ -23,6 +23,7 @@ import {
   signalDetentsAway,
   signalIsOnBand,
   signalPosition,
+  stickTuneSpeed,
   TRANSMISSION_SCHEDULE,
   Tuning,
 } from '../core';
@@ -65,6 +66,8 @@ interface DialState {
   lastDetent: number;
   /** When the last tick played, in seconds, to cap how often they play. */
   lastTickTime: number;
+  /** True while the joystick is the thing holding the wheel (see dialModelFrame). */
+  stickHolding: boolean;
 }
 
 /** The dial, as the rest of the app holds it. */
@@ -77,6 +80,13 @@ export interface DialModel {
   needle: SharedValue<BandPosition>;
   /** How far the wheel itself has turned, in detents, unwrapped. Drives the wheel drawing. */
   wheelDetents: SharedValue<number>;
+
+  /**
+   * Where the joystick is, left to right: -1 (hard left) to 1 (hard right),
+   * 0 in the middle. The joystick writes it; the dial reads it every frame
+   * and fine-tunes by it (core/Joystick.ts).
+   */
+  stickAcross: SharedValue<number>;
 
   /** Internal: the wires out to the sound and the haptics. */
   tune: (position: number) => void;
@@ -115,9 +125,11 @@ export function createDialModel(audio: ReceiverAudio, start: number = DIAL_START
       clock: clock,
       lastDetent: dialDetentIndex(physics),
       lastTickTime: 0,
+      stickHolding: false,
     }),
     needle: makeMutable(dialNeedleBand(physics)),
     wheelDetents: makeMutable(physics.position / Tuning.detentSpacing),
+    stickAcross: makeMutable(0),
     tune: audio.tune,
     turnRadioOn: audio.turnOn,
   };
@@ -178,6 +190,23 @@ export function dialModelFrame(model: DialModel, dt: number): boolean {
   'worklet';
   const state = model.state.value;
   const physics = state.physics;
+
+  // THE JOYSTICK: fine tuning. A sideways push is treated as a slow, steady
+  // finger on the wheel, so everything else (the ticks, the sound, dropping
+  // into a notch or onto a transmission when you let go) works the same as
+  // turning the wheel by hand. How slow is BenchTuning.stickNotchesPerSecond.
+  const stickSpeed = stickTuneSpeed(model.stickAcross.value); // notches per second
+  if (stickSpeed !== 0) {
+    if (!state.stickHolding) {
+      state.stickHolding = true;
+      dialGrab(physics);
+      scheduleOnRN(model.turnRadioOn); // does nothing if it's already playing
+    }
+    dialDrag(physics, stickSpeed * Math.min(dt, Tuning.maxFrameStep) * Tuning.detentSpacing);
+  } else if (state.stickHolding) {
+    state.stickHolding = false;
+    dialRelease(physics);
+  }
 
   dialStep(physics, dt);
 

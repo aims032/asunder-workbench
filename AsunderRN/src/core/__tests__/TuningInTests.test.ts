@@ -11,6 +11,8 @@ import {
   signalDialLabel,
   signalLogHeader,
   signalNoticeId,
+  signalMarkId,
+  signalMarkPrintout,
   signalNoticePrintout,
   signalNoticeRange,
   signalPosition,
@@ -21,6 +23,7 @@ import {
   SWITCHBOARD_LAYOUT,
   TRANSMISSION_SCHEDULE,
   transmissionProblems,
+  BenchTuning,
   TuneInTuning,
   Tuning,
   World,
@@ -182,6 +185,15 @@ describe('TuningInTests', () => {
       expect(slip.transmission).toBe(first.number);
       expect(slip.lines[0].text).toBe('14.23 MHz');
       expect(slip.lines.length).toBe(first.recording.script.length + 1);
+    });
+
+    test('the MARK slip says where it was pinned and when, with its own id', () => {
+      const slip = signalMarkPrintout(first, 100, '02:10');
+      expect(slip.id).toBe(signalMarkId(first));
+      expect(slip.id).not.toBe(first.id);
+      expect(slip.id).not.toBe(signalNoticeId(first));
+      expect(slip.transmission).toBe(first.number);
+      expect(slip.lines.map((l) => l.text)).toEqual([`${BenchTuning.markWord} 14.23 MHz`, '02:10']);
     });
   });
 });

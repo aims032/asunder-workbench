@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import type { FrameCallback } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { stickTuneSpeed } from '../core';
 import type { DialForm, Point } from './DialForm';
 import { dialModelDrag, dialModelFrame, dialModelGrab, dialModelRelease } from './DialModel';
 import type { DialModel } from './DialModel';
@@ -91,6 +92,21 @@ export function DialView({ model, form }: { model: DialModel; form: DialForm }) 
       stepToNow();
     }
   }, [lastHeartbeatTime, stepToNow]);
+
+  // THE JOYSTICK wakes the heartbeat too: the moment the stick is pushed
+  // sideways past its dead zone, start stepping, exactly as a finger landing on the wheel does.
+  // (dialModelFrame reads the stick itself; see DialModel.ts.)
+  useAnimatedReaction(
+    () => stickTuneSpeed(model.stickAcross.value) !== 0,
+    (pushed, wasPushed) => {
+      if (pushed && !wasPushed) {
+        if (lastStepTime.value === null) {
+          lastStepTime.value = performance.now();
+        }
+        scheduleOnRN(startHeartbeat);
+      }
+    },
+  );
 
   const drag = usePanGesture({
     // minDistance 0: the wheel stops the instant you touch it.

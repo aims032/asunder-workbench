@@ -19,6 +19,8 @@ export * from './BandModel';
 export * from './AsunderClock';
 export * from './DialPhysics';
 export * from './LockDetector';
+export * from './Joystick';
+export * from './Clarity';
 export * from './Levels';
 export * from './Noise';
 export * from './Filters';

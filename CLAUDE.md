@@ -57,6 +57,8 @@ Build:
 
 **Status (Nov 20):** Phase 3 has started with the spectrum analyzer (`AsunderRN/src/analyzer`, core in `src/core/Analyzer.ts`): a hybrid digital/analog instrument modeled on the Keysight N9032B, swept from the band (not an FFT of the sound), with a spectrogram, above the dial (Instruments decisions 22–25). Its feel numbers are `AnalyzerTuning` in `Tuning.ts`, kept apart from `Tuning` because the Swift parity test checks `Tuning`'s names against `Tuning.swift`. The scope is next.
 
+**Status (Dec 21):** the bench is being rebuilt to Evan's wireframe of Dec 20 (the Figma file "Asunder — Workbench Wireframes"). Done for the iPhone BENCH page: one joystick in place of the two knobs, the analyzer's SPAN / TRACE / MARK keys, the scope's CH 1 / CH 2 / FOCUS / TRIG keys and CLARITY gauge (`AsunderRN/src/bench`, feel numbers in `BenchTuning`; details in Instruments §4, "As built (Dec 21)"). Still to do from the wireframe: the DESK page's SPEAKER panel, and the iPad layout with bench and desk on one screen.
+
 Out of scope for Phase 1: the analyzer, scope and terminal (Phases 3+), the finished look (Phase 4; Phase 1 screens are plain placeholders, see Look above), transmissions, the Shatter, the server, and login (there is none, Confirmed).
 
 Suggested shape: `BandModel` (positions, wrap, display mapping), `AsunderClock` (epoch, day index, rule of the day), `DialView` + `DialPhysics`, `AudioEngine` (noise source → EQ → mixer, plus a feature oscillator), `Haptics`, `Tuning.swift`. Write unit tests for the clock and the wrap math, since every phone has to compute the same band.

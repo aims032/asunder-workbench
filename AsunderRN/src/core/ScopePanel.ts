@@ -22,6 +22,13 @@
 //                starts (see ScopeTrace.ts). The scope is always on "Auto":
 //                when the wave never reaches the level it sweeps anyway.
 //
+// SINCE DEC 20 (wireframe): the two round knobs are gone and the panel has
+// four keys: CH 1, CH 2, FOCUS and TRIG (SCOPE_KEYS). Each TAP of a key moves
+// that control one click and goes round again at the end (scopePanelTap).
+// The mode switch is gone too: the scope picks how to draw from the line
+// patched into it (scopeAutoMode). Time, Position and Intensity have no key
+// now and stay where they start; their code is kept so they can come back.
+//
 // Time/div and Volts/div click through fixed values in a 1-2-5 pattern
 // (1, 2, 5, 10, 20, 50...), the way real scopes do. The lists, the starting
 // values and every range are in ScopeTuning.
@@ -57,6 +64,9 @@ export const SCOPE_KNOBS: readonly ScopeKnob[] = [
   'focus',
   'trigger',
 ];
+
+/** The four controls that have a key on the panel, in the order the keys sit. */
+export const SCOPE_KEYS: readonly ScopeKnob[] = ['volts1', 'volts2', 'focus', 'trigger'];
 
 /** Where every control is set. */
 export interface ScopePanelState {
@@ -197,6 +207,47 @@ export function scopePanelValue(panel: ScopePanelState, knob: ScopeKnob): number
     case 'trigger':
       return panel.triggerSquares;
   }
+}
+
+/**
+ * One TAP of a control's key: one click clockwise, and from the end of its
+ * range back round to the other end (so a key alone reaches every value).
+ */
+export function scopePanelTap(panel: ScopePanelState, knob: ScopeKnob): ScopePanelState {
+  const T = ScopeTuning;
+  const next = scopePanelTurn(panel, knob, 1);
+  if (scopePanelValue(next, knob) !== scopePanelValue(panel, knob)) {
+    return next;
+  }
+  // It was already at the clockwise end: go round to the other end.
+  switch (knob) {
+    case 'time':
+      return { ...panel, timeIndex: T.timeSteps.length - 1 };
+    case 'volts1':
+      return { ...panel, volts1Index: T.voltsSteps.length - 1 };
+    case 'volts2':
+      return { ...panel, volts2Index: T.voltsSteps.length - 1 };
+    case 'positionUp':
+      return { ...panel, positionUp: -T.gridUp / 2 };
+    case 'positionAcross':
+      return { ...panel, positionAcross: -T.gridAcross / 2 };
+    case 'intensity':
+      return { ...panel, intensity: T.lowestIntensity };
+    case 'focus':
+      return { ...panel, focus: 0 };
+    case 'trigger':
+      return { ...panel, triggerSquares: -T.gridUp / 2 };
+  }
+}
+
+/**
+ * How the scope draws the phone line patched into it (null = nothing
+ * patched). Set per line in ScopeTuning.lineModes; anything not listed, or
+ * a mode that is switched off, draws as a waveform.
+ */
+export function scopeAutoMode(line: string | null): ScopeDrawMode {
+  const wanted = line === null ? undefined : ScopeTuning.lineModes[line];
+  return wanted !== undefined && scopeModes().indexOf(wanted) >= 0 ? wanted : 'waveform';
 }
 
 /** Flip the mode switch to the next position (round again at the end). */
