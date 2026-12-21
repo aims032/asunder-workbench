@@ -900,7 +900,7 @@ public enum ScopeTuning {
 
 /// THE JOYSTICK, THE MARK KEY AND THE CLARITY GAUGE (wireframe of Dec 20):
 /// one joystick took the place of the two round knobs.
-///   - Left/right fine-tunes the dial, slowly (Joystick.swift).
+///   - Left/right tunes the dial: light push creeps, full push travels (Joystick.swift).
 ///   - Up/down builds CLARITY while you hold on a transmission (Clarity.swift).
 ///
 /// EVERY NUMBER HERE IS A PLACEHOLDER for Evan to set by feel.
@@ -916,9 +916,20 @@ public enum BenchTuning {
     /// way. 2 = very gentle near the middle and quick only at the edge.
     public static let stickCurve: Double = 2
 
-    /// How fast a full sideways push tunes, in notches per second. This is the
-    /// "fine" in fine tuning: smaller = slower and more exact.
-    public static let stickNotchesPerSecond: Double = 1.5
+    /// How fast a full sideways push tunes, in notches per second. 40 is about
+    /// 5 MHz a second, so the whole band takes about a minute.
+    /// Bigger = quicker trips, but a light push gets quicker too.
+    public static let stickNotchesPerSecond: Double = 40
+
+    /// Like stickCurve, but for tuning only. Higher = more of the stick's
+    /// travel is spent creeping. At 3, half a push is about 0.3 MHz a second.
+    public static let stickTuneCurve: Double = 3
+
+    /// Let go of the stick this close to a transmission or the Carrier, in
+    /// notches, and the dial pulls itself exactly onto it. 3 is about 0.35 MHz.
+    /// Bigger = more forgiving; smaller = you have to land it yourself.
+    /// (The wheel has its own, tighter pull: Tuning.snapToFeature.)
+    public static let stickSnapNotches: Double = 3
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08

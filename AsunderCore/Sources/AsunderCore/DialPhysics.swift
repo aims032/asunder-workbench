@@ -86,6 +86,15 @@ public struct DialPhysics {
         }
     }
 
+    /// Let go without coasting: stop where it is and settle, pulled onto a
+    /// feature if one is within `snapNotches`. (How the joystick lets go.)
+    public mutating func stopAndSettle(snapNotches: Double) {
+        isHeld = false
+        pendingDrag = 0
+        velocity = 0
+        beginSettle(towards: nil, snapNotches: snapNotches)
+    }
+
     /// Advance time by `dt` seconds.
     public mutating func step(_ dt: Double) {
         let dt = min(dt, Tuning.maxFrameStep)
@@ -132,9 +141,9 @@ public struct DialPhysics {
     /// But if a feature's center is close to where the wheel is, settle on the
     /// feature instead (lock-on snap).
     /// Does nothing when notches are turned off (settleRate = 0).
-    private mutating func beginSettle(towards direction: Double?) {
+    private mutating func beginSettle(towards direction: Double?, snapNotches: Double = Tuning.snapToFeature) {
         guard Tuning.settleRate > 0 else { return }
-        if let feature = snapPoint(near: position) {
+        if let feature = snapPoint(near: position, within: snapNotches) {
             settleTarget = feature
             return
         }
@@ -148,10 +157,10 @@ public struct DialPhysics {
         settleTarget = notch * Tuning.detentSpacing
     }
 
-    /// The nearest snap point to `place`, if one is within Tuning.snapToFeature.
+    /// The nearest snap point to `place`, if one is within that many notches.
     /// Returned unwrapped, on the same lap as `place`, so the wheel doesn't spin round to it.
-    private func snapPoint(near place: Double) -> Double? {
-        let reach = Tuning.snapToFeature * Tuning.detentSpacing
+    private func snapPoint(near place: Double, within notches: Double) -> Double? {
+        let reach = notches * Tuning.detentSpacing
         var best: Double?
         var bestGap = Double.infinity
         for point in snapPoints {

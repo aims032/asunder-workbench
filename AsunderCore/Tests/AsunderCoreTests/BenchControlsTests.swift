@@ -36,6 +36,55 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertEqual(Stick.tuneSpeed(0), 0)
     }
 
+    func testALightPushCreepsAndAFullPushTravels() {
+        let mhzPerNotch = VHFBandDisplay().widthHz / 1e6 / Tuning.notchesPerLap
+        XCTAssertLessThan(Stick.tuneSpeed(0.5) * mhzPerNotch, 0.5)
+        // From where the dial opens (165 MHz) to 142.3 at full push: seconds, not minutes.
+        XCTAssertLessThan((165 - 142.3) / (Stick.tuneSpeed(1) * mhzPerNotch), 10)
+    }
+
+    func testPushingUpAtAnAngleDoesNotTune() {
+        let tilted = Stick.oneWay(across: 0.4, up: 0.9)
+        XCTAssertEqual(Stick.tuneSpeed(tilted.across), 0)
+        XCTAssertEqual(tilted.up, 0.9)
+        XCTAssertEqual(Stick.oneWay(across: -0.9, up: 0.4).up, 0)
+    }
+
+    /// The whole trip, the way a thumb would do it: travel, creep, let go.
+    func testTheStickLandsDeadOnATransmission() {
+        for entry in transmissionSchedule {
+            let target = TuningIn.position(of: entry)
+            for missBy in [-2.5, -1, 0.4, 2.5] {  // let go this many notches off
+                var dial = DialPhysics(start: target.value + 100 * Tuning.detentSpacing)
+                dial.snapPoints = [target]
+                dial.grab()
+                while TuningIn.detentsAway(entry, dial: dial.band) < missBy {
+                    let left = missBy - TuningIn.detentsAway(entry, dial: dial.band)
+                    let speed = Stick.tuneSpeed(left > 15 ? -1 : -0.5)
+                    dial.drag(by: speed / 60 * Tuning.detentSpacing)
+                    dial.step(1.0 / 60)
+                }
+                dial.stopAndSettle(snapNotches: BenchTuning.stickSnapNotches)
+                for _ in 0..<120 { dial.step(1.0 / 60) }
+                XCTAssertEqual(TuningIn.detentsAway(entry, dial: dial.needleBand), 0, accuracy: 0.01)
+            }
+        }
+    }
+
+    /// Letting go mid-push must stop it there, not send it coasting like a flick.
+    func testLettingGoOfTheStickDoesNotCoast() {
+        var dial = DialPhysics(start: 0.5)
+        dial.grab()
+        for _ in 0..<60 {
+            dial.drag(by: Stick.tuneSpeed(1) / 60 * Tuning.detentSpacing)
+            dial.step(1.0 / 60)
+        }
+        let letGoAt = dial.position
+        dial.stopAndSettle(snapNotches: BenchTuning.stickSnapNotches)
+        for _ in 0..<120 { dial.step(1.0 / 60) }
+        XCTAssertLessThanOrEqual(abs(dial.position - letGoAt), 0.51 * Tuning.detentSpacing)
+    }
+
     // MARK: The CLARITY gauge
 
     /// Run the gauge for `seconds`, in small steps, with the stick and the lock held as given.

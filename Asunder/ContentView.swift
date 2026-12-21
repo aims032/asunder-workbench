@@ -59,8 +59,10 @@ struct ContentView: View {
                 LockLamp(status: bench.tuneIn.status)
 
                 Joystick(size: Self.joystickSize) { across, up in
-                    dial.stickAcross = across
-                    bench.clarity.stickUp = up
+                    // One job at a time: tuning or CLARITY, whichever is pushed further.
+                    let push = Stick.oneWay(across: across, up: up)
+                    dial.stickAcross = push.across
+                    bench.clarity.stickUp = push.up
                 }
             }
             .padding(.horizontal, 20)

@@ -57,7 +57,7 @@ final class DialModel {
 
     /// Where the joystick is, left to right: -1 (hard left) to 1 (hard right),
     /// 0 in the middle. The joystick writes it; the dial reads it every frame
-    /// and fine-tunes by it (AsunderCore/Joystick.swift).
+    /// and tunes by it (AsunderCore/Joystick.swift).
     @ObservationIgnored var stickAcross: Double = 0 {
         didSet {
             // The moment the stick is pushed past its dead zone, start stepping,
@@ -89,10 +89,9 @@ final class DialModel {
     // MARK: Every frame
 
     private func frame(_ dt: Double) {
-        // THE JOYSTICK: fine tuning. A sideways push is treated as a slow, steady
-        // finger on the wheel, so everything else (the ticks, the sound, dropping
-        // into a notch or onto a transmission when you let go) works the same as
-        // turning the wheel by hand. How slow is BenchTuning.stickNotchesPerSecond.
+        // THE JOYSTICK: a sideways push is treated as a steady finger on the wheel,
+        // so the ticks and the sound work the same as turning it by hand. How
+        // fast is BenchTuning.stickNotchesPerSecond.
         let stickSpeed = Stick.tuneSpeed(stickAcross)  // notches per second
         if stickSpeed != 0 {
             if !stickHolding {
@@ -102,8 +101,10 @@ final class DialModel {
             }
             physics.drag(by: stickSpeed * min(dt, Tuning.maxFrameStep) * Tuning.detentSpacing)
         } else if stickHolding {
+            // No coasting: it stops where you let go, and drops onto a signal
+            // if one is close (BenchTuning.stickSnapNotches).
             stickHolding = false
-            physics.release()
+            physics.stopAndSettle(snapNotches: BenchTuning.stickSnapNotches)
         }
 
         physics.step(dt)
