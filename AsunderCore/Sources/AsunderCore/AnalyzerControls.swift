@@ -106,6 +106,15 @@ public struct AnalyzerPanelState: Equatable {
         return next
     }
 
+    /// One TAP of the SPAN key (Dec 20 wireframe: the knob is gone): one step
+    /// narrower (a closer look), and from the narrowest back round to the whole band.
+    public func tappingSpan() -> AnalyzerPanelState {
+        var next = self
+        // spanSteps runs widest first, so "narrower" is a bigger index.
+        next.spanIndex = (spanIndex + 1) % AnalyzerTuning.spanSteps.count
+        return next
+    }
+
     /// Did a step actually change anything? (No tick at the end of a range.)
     public func knobChanged(from other: AnalyzerPanelState) -> Bool {
         spanIndex != other.spanIndex || rbwIndex != other.rbwIndex || referenceDb != other.referenceDb

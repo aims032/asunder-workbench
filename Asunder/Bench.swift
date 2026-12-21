@@ -20,6 +20,10 @@ final class Bench {
     let player: TransmissionPlayer
     /// Watches the dial for transmissions: notices, lock-on, printing (TuneIn/).
     let tuneIn: TuneInWatcher
+    /// The CLARITY gauge on the scope (BenchControls/ClarityModel.swift).
+    let clarity: ClarityModel
+    /// The analyzer's MARK key: what is pinned.
+    let mark: MarkModel
 
     /// Where the dial sits when the app opens: mid-band.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
@@ -45,7 +49,10 @@ final class Bench {
         self.switchboard = switchboard
         self.player = player
         scope = ScopeModel(switchboard: switchboard, player: player, needle: { dial.needle })
-        tuneIn = TuneInWatcher(dial: dial, printer: printer)
+        let tuneIn = TuneInWatcher(dial: dial, printer: printer)
+        self.tuneIn = tuneIn
+        clarity = ClarityModel(tuneIn: tuneIn)
+        mark = MarkModel(tuneIn: tuneIn, printer: printer)
 
         // The cable between the two screens: whenever the switchboard changes, tell
         // the analyzer which phone line (if any) is patched into its input jack.

@@ -138,6 +138,40 @@ public struct ScopePanelState: Equatable {
         }
     }
 
+    /// The four controls that have a key on the panel (Dec 20 wireframe), in
+    /// the order the keys sit. Time, Position and Intensity have no key now and
+    /// stay where they start; their code is kept so they can come back.
+    public static let keys: [ScopeKnob] = [.volts1, .volts2, .focus, .trigger]
+
+    /// One TAP of a control's key: one click clockwise, and from the end of its
+    /// range back round to the other end (so a key alone reaches every value).
+    public func tapping(_ knob: ScopeKnob) -> ScopePanelState {
+        let t = ScopeTuning.self
+        let clicked = turning(knob, by: 1)
+        if clicked.value(of: knob) != value(of: knob) { return clicked }
+        // It was already at the clockwise end: go round to the other end.
+        var next = self
+        switch knob {
+        case .time: next.timeIndex = t.timeSteps.count - 1
+        case .volts1: next.volts1Index = t.voltsSteps.count - 1
+        case .volts2: next.volts2Index = t.voltsSteps.count - 1
+        case .positionUp: next.positionUp = -t.gridUp / 2
+        case .positionAcross: next.positionAcross = -t.gridAcross / 2
+        case .intensity: next.intensity = t.lowestIntensity
+        case .focus: next.focus = 0
+        case .trigger: next.triggerSquares = -t.gridUp / 2
+        }
+        return next
+    }
+
+    /// How the scope draws the phone line patched into it (nil = nothing
+    /// patched). Set per line in ScopeTuning.lineModes; anything not listed, or
+    /// a mode that is switched off, draws as a waveform.
+    public static func autoMode(line: String?) -> ScopeDrawMode {
+        guard let line, let wanted = ScopeTuning.lineModes[line], modes.contains(wanted) else { return .waveform }
+        return wanted
+    }
+
     /// Flip the mode switch to the next position (round again at the end).
     public func nextMode() -> ScopePanelState {
         let modes = Self.modes

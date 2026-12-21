@@ -55,6 +55,19 @@ final class DialModel {
     /// How far the wheel itself has turned, in detents, unwrapped. Drives the drawing.
     var wheelDetents: Double { physics.position / Tuning.detentSpacing }
 
+    /// Where the joystick is, left to right: -1 (hard left) to 1 (hard right),
+    /// 0 in the middle. The joystick writes it; the dial reads it every frame
+    /// and fine-tunes by it (AsunderCore/Joystick.swift).
+    @ObservationIgnored var stickAcross: Double = 0 {
+        didSet {
+            // The moment the stick is pushed past its dead zone, start stepping,
+            // exactly as a finger landing on the wheel does.
+            if Stick.tuneSpeed(stickAcross) != 0 { ticker.start() }
+        }
+    }
+    /// True while the joystick is the thing holding the wheel (see frame).
+    @ObservationIgnored private var stickHolding = false
+
     // MARK: What the touch handling calls
 
     func grab() {
@@ -76,6 +89,23 @@ final class DialModel {
     // MARK: Every frame
 
     private func frame(_ dt: Double) {
+        // THE JOYSTICK: fine tuning. A sideways push is treated as a slow, steady
+        // finger on the wheel, so everything else (the ticks, the sound, dropping
+        // into a notch or onto a transmission when you let go) works the same as
+        // turning the wheel by hand. How slow is BenchTuning.stickNotchesPerSecond.
+        let stickSpeed = Stick.tuneSpeed(stickAcross)  // notches per second
+        if stickSpeed != 0 {
+            if !stickHolding {
+                stickHolding = true
+                physics.grab()
+                audio.turnOn()  // does nothing if it's already playing
+            }
+            physics.drag(by: stickSpeed * min(dt, Tuning.maxFrameStep) * Tuning.detentSpacing)
+        } else if stickHolding {
+            stickHolding = false
+            physics.release()
+        }
+
         physics.step(dt)
 
         // The sound follows the wheel itself, not the lagging needle: the
@@ -112,7 +142,7 @@ final class DialModel {
             if !onCarrierNotch && !onSignalNotch { playTick() }
         }
 
-        if physics.isAtRest { ticker.stop() }
+        if physics.isAtRest && !stickHolding { ticker.stop() }
     }
 
     private func playTick() {

@@ -53,7 +53,7 @@ final class TuneInWatcher {
     deinit { timer?.invalidate() }
 
     /// The time printed on a notice slip, on the listener's own clock: "02:10".
-    private static func clockText(_ date: Date) -> String {
+    static func clockText(_ date: Date) -> String {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
         let two = { (n: Int) in n < 10 ? "0\(n)" : "\(n)" }
         return "\(two(parts.hour ?? 0)):\(two(parts.minute ?? 0))"

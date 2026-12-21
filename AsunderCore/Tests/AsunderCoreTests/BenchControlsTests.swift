@@ -1,0 +1,173 @@
+import XCTest
+@testable import AsunderCore
+
+/// The Dec 20 wireframe's bench controls: the joystick, the CLARITY gauge,
+/// the scope's tap keys and automatic mode, the SPAN tap and the MARK slip.
+final class BenchControlsTests: XCTestCase {
+
+    // MARK: The joystick
+
+    func testTheMiddleAndTheDeadZoneAreNoPush() {
+        XCTAssertEqual(Stick.push(0), 0)
+        XCTAssertEqual(Stick.push(BenchTuning.stickDeadZone), 0)
+        XCTAssertEqual(Stick.push(-BenchTuning.stickDeadZone * 0.5), 0)
+        XCTAssertEqual(Stick.push(.nan), 0)  // a broken reading is no push
+    }
+
+    func testAllTheWayOverIsAFullPushAndPastTheEdgeCountsAsTheEdge() {
+        XCTAssertEqual(Stick.push(1), 1, accuracy: 1e-10)
+        XCTAssertEqual(Stick.push(-1), -1, accuracy: 1e-10)
+        XCTAssertEqual(Stick.push(5), 1, accuracy: 1e-10)
+        XCTAssertEqual(Stick.push(-0.6), -Stick.push(0.6), accuracy: 1e-10)
+    }
+
+    func testAHarderPushIsNeverWeaker() {
+        var last = 0.0
+        for k in 0...20 {
+            let push = Stick.push(Double(k) / 20)
+            XCTAssertGreaterThanOrEqual(push, last)
+            last = push
+        }
+    }
+
+    func testFullSidewaysPushTunesAtTheSetSpeed() {
+        XCTAssertEqual(Stick.tuneSpeed(1), BenchTuning.stickNotchesPerSecond, accuracy: 1e-10)
+        XCTAssertEqual(Stick.tuneSpeed(-1), -BenchTuning.stickNotchesPerSecond, accuracy: 1e-10)
+        XCTAssertEqual(Stick.tuneSpeed(0), 0)
+    }
+
+    // MARK: The CLARITY gauge
+
+    /// Run the gauge for `seconds`, in small steps, with the stick and the lock held as given.
+    private func run(_ state: ClarityState, _ seconds: Double, up: Double, locked: Bool) -> ClarityState {
+        var next = state
+        var t = 0.0
+        while t < seconds - 1e-9 {
+            next = next.stepped(by: 0.05, rawUp: up, locked: locked)
+            t += 0.05
+        }
+        return next
+    }
+
+    func testOpensEmptyWithHerSideFull() {
+        XCTAssertEqual(ClarityState(), ClarityState(clarity: 0, reserve: 1))
+    }
+
+    func testHoldingUpWhileLockedFillsItInTheRiseTime() {
+        let rise = BenchTuning.clarityRiseSeconds
+        XCTAssertEqual(run(ClarityState(), rise / 2, up: 1, locked: true).clarity, 0.5, accuracy: 0.01)
+        XCTAssertEqual(run(ClarityState(), rise, up: 1, locked: true).clarity, 1, accuracy: 0.01)
+        XCTAssertEqual(run(ClarityState(), 3, up: 1, locked: false).clarity, 0)  // no lock, nothing
+        XCTAssertEqual(run(ClarityState(), 3, up: 0, locked: true).clarity, 0)   // resting stick, nothing
+    }
+
+    func testLettingGoDrainsItAndPullingDownDrainsFaster() {
+        let full = ClarityState(clarity: 1, reserve: 1)
+        XCTAssertEqual(run(full, BenchTuning.clarityFallSeconds / 2, up: 0, locked: true).clarity, 0.5, accuracy: 0.01)
+        XCTAssertLessThan(run(full, 1, up: 1, locked: false).clarity, 1)  // losing the lock drains it
+        XCTAssertLessThan(run(full, 0.5, up: -1, locked: true).clarity, run(full, 0.5, up: 0, locked: true).clarity)
+        XCTAssertEqual(run(ClarityState(clarity: 0.2, reserve: 1), 30, up: -1, locked: true).clarity, 0)
+    }
+
+    func testHerSideDrainsWithClarityAndRefillsOnlyOnceItIsGone() {
+        XCTAssertEqual(run(ClarityState(), 10, up: 0, locked: true).reserve, 1)
+        let little = ClarityState(clarity: 0.25, reserve: 1).stepped(by: 1, rawUp: 1, locked: true).reserve
+        let lots = ClarityState(clarity: 0.9, reserve: 1).stepped(by: 1, rawUp: 1, locked: true).reserve
+        XCTAssertLessThan(little, 1)
+        XCTAssertLessThan(lots, little)
+        XCTAssertEqual(run(ClarityState(clarity: 1, reserve: 1), BenchTuning.costDrainSeconds / 2, up: 1, locked: true).reserve,
+                       0.5, accuracy: 0.1)
+        // Empty: clarity can't be built, and holding up doesn't refill it.
+        XCTAssertLessThan(run(ClarityState(clarity: 0.5, reserve: 0), 1, up: 1, locked: true).clarity, 0.5)
+        XCTAssertEqual(run(ClarityState(clarity: 0, reserve: 0), 5, up: 1, locked: true), ClarityState(clarity: 0, reserve: 0))
+        XCTAssertGreaterThan(ClarityState(clarity: 0, reserve: 0.5).stepped(by: 1, rawUp: 0, locked: false).reserve, 0.5)
+        XCTAssertLessThan(ClarityState(clarity: 0.8, reserve: 0.5).stepped(by: 0.1, rawUp: 0, locked: false).reserve, 0.5)
+    }
+
+    func testTimeThatMakesNoSenseChangesNothing() {
+        let state = ClarityState(clarity: 0.4, reserve: 0.6)
+        XCTAssertEqual(state.stepped(by: 0, rawUp: 1, locked: true), state)
+        XCTAssertEqual(state.stepped(by: -1, rawUp: 1, locked: true), state)
+        XCTAssertEqual(state.stepped(by: .nan, rawUp: 1, locked: true), state)
+    }
+
+    func testClarityBringsTheFocusTheRestOfTheWay() {
+        XCTAssertEqual(ClarityState.focus(key: 0.8, clarity: 0), 0.8 * BenchTuning.focusWithoutClarity, accuracy: 1e-10)
+        XCTAssertEqual(ClarityState.focus(key: 0.8, clarity: 1), 0.8, accuracy: 1e-10)
+        XCTAssertGreaterThan(ClarityState.focus(key: 0.8, clarity: 0.6), ClarityState.focus(key: 0.8, clarity: 0.3))
+    }
+
+    // MARK: The scope's keys and mode
+
+    func testTheFourScopeKeys() {
+        XCTAssertEqual(ScopePanelState.keys, [.volts1, .volts2, .focus, .trigger])
+    }
+
+    func testEveryTapChangesTheControlEvenAtTheEnd() {
+        for knob in ScopeKnob.allCases {
+            var panel = ScopePanelState.initial()
+            for _ in 0..<60 {
+                let next = panel.tapping(knob)
+                XCTAssertNotEqual(next.value(of: knob), panel.value(of: knob), "\(knob)")
+                panel = next
+            }
+        }
+    }
+
+    func testTappingCh1GoesRoundEveryStepAndBack() {
+        let start = ScopePanelState.initial()
+        var seen = Set<Double>()
+        var panel = start
+        for _ in ScopeTuning.voltsSteps {
+            seen.insert(panel.volts(channel: 1))
+            panel = panel.tapping(.volts1)
+        }
+        XCTAssertEqual(seen.count, ScopeTuning.voltsSteps.count)
+        XCTAssertEqual(panel.volts(channel: 1), start.volts(channel: 1))
+    }
+
+    func testFocusGoesFromSharpRoundToSoft() {
+        var sharp = ScopePanelState.initial()
+        sharp.focus = 1
+        XCTAssertEqual(sharp.tapping(.focus).focus, 0)
+    }
+
+    func testATapOnlyTouchesItsOwnControl() {
+        let panel = ScopePanelState.initial()
+        var after = panel.tapping(.trigger)
+        after.triggerSquares = panel.triggerSquares
+        XCTAssertEqual(after, panel)
+    }
+
+    func testTheScopePicksItsModeFromTheLine() {
+        XCTAssertEqual(ScopePanelState.autoMode(line: nil), .waveform)
+        XCTAssertEqual(ScopePanelState.autoMode(line: "no-such-line"), .waveform)
+        for (line, mode) in ScopeTuning.lineModes {
+            XCTAssertEqual(ScopePanelState.autoMode(line: line), mode)
+        }
+        let reachable = Set(ScopeTuning.lineModes.keys.map { ScopePanelState.autoMode(line: $0) })
+        for mode in ScopePanelState.modes {
+            XCTAssertTrue(reachable.contains(mode), "\(mode)")
+        }
+    }
+
+    // MARK: The analyzer's SPAN and MARK
+
+    func testSpanTapStepsCloserThenRoundToTheWholeBand() {
+        var panel = AnalyzerPanelState()
+        panel.spanIndex = 0
+        XCTAssertEqual(panel.tappingSpan().spanIndex, 1)
+        panel.spanIndex = AnalyzerTuning.spanSteps.count - 1
+        XCTAssertEqual(panel.tappingSpan().spanIndex, 0)
+    }
+
+    func testTheMarkSlipSaysWhereAndWhenWithItsOwnId() {
+        let first = transmissionSchedule[0]
+        let slip = TuneInPrints.mark(first, now: 100, timeText: "02:10")
+        XCTAssertEqual(slip.id, TuneInPrints.markId(first))
+        XCTAssertNotEqual(slip.id, first.id)
+        XCTAssertNotEqual(slip.id, TuneInPrints.noticeId(first))
+        XCTAssertEqual(slip.transmission, first.number)
+        XCTAssertEqual(slip.lines.map(\.text), ["\(BenchTuning.markWord) \(TuningIn.dialLabel(first))", "02:10"])
+    }
+}
