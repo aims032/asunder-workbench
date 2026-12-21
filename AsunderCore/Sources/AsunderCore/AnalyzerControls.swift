@@ -174,20 +174,15 @@ public enum AnalyzerLabels {
         return "\(TuningIn.fixed(value, decimals: decimals)) \(units[u])"
     }
 
-    /// How many Hz a stretch of band `width` wide covers, centered on `center`.
-    /// The band is log-spaced, so the same width is more Hz higher up.
-    /// The whole loop has no single width in Hz, so it gives back infinity.
-    public static func bandWidthHz(center: BandPosition, width: Double) -> Double {
-        guard width < 1 else { return .infinity }
-        let display = currentBandDisplay
-        let f = display.frequency(at: center)
-        let ratio = display.frequency(at: BandPosition(0.999999)) / display.frequency(at: BandPosition(0))
-        return f * (pow(ratio, width / 2) - pow(ratio, -width / 2))
+    /// How many Hz a stretch of band covers, where `width` is a share of the
+    /// whole band. The band is evenly spaced, so it's the same anywhere on it.
+    public static func bandWidthHz(_ width: Double) -> Double {
+        width * VHFBandDisplay().widthHz
     }
 
     /// A span as the screen writes it. The whole band reads "Full", like a real analyzer's Full Span key.
-    public static func span(center: BandPosition, span: Double) -> String {
-        span >= 1 ? "Full" : hz(bandWidthHz(center: center, width: span))
+    public static func span(_ span: Double) -> String {
+        span >= 1 ? "Full" : hz(bandWidthHz(span))
     }
 
     /// "61 ms", "2.0 s".

@@ -43,8 +43,8 @@ public enum World {
 
     /// Where the Carrier lives. It never moves.
     /// PLACEHOLDER: no position has been chosen. 68/205 of the way round reads
-    /// about 19.92 MHz on the wide band (shortwave, where zero-beat whistles
-    /// live). It read 94.3 on the old FM band; the position itself didn't move.
+    /// about 119.6 MHz. (It read 19.92 on the wide band and 94.3 on the old FM
+    /// band; the position itself never moved.)
     public static let carrierPosition = BandPosition(68.0 / 205.0)
 
     /// At every day turn the Carrier drops out for this many seconds, then comes

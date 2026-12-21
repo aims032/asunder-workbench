@@ -5,7 +5,8 @@ import AsunderCore
 /// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
 /// the clock line, the analyzer with its three keys, the scope with its four
 /// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
-/// the joystick, then the printed scale and the wheel under the thumb.
+/// the joystick, then the whole-band scale, the close-up scale
+/// (added Dec 21, not in the wireframe) and the wheel under the thumb.
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
@@ -67,6 +68,12 @@ struct ContentView: View {
                 .frame(height: 44)
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
+
+            // The few MHz around the dial, sliding past a fixed needle.
+            CloseScaleView(needle: dial.needle)
+                .frame(height: 30)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
 
             // To try another dial form, swap EdgeWheelForm() for it here.
             DialView(model: dial, form: EdgeWheelForm())

@@ -4,7 +4,7 @@ import Foundation
 //
 //   - The NOTICE: when a new transmission comes onto the band, a bare slip
 //     with the word SIGNAL (TuneInTuning.noticeWord), a rough range like
-//     "14.2–14.3 MHz" and the time. No words from the transmission. It's a
+//     "207–208 MHz" and the time. No words from the transmission. It's a
 //     clue: something's out there, roughly here.
 //   - The TRANSMISSION itself: once you've locked on to it. Printing it again
 //     (finding it again later) brings a faded slip back to full ink.

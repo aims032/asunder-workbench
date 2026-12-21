@@ -8,8 +8,8 @@ import Foundation
 // has to remember to wrap by hand.
 //
 // What number the listener *sees* is a separate job: see BandDisplay below.
-// Since Nov 19 that's a wide spectrum, from radio up through visible light
-// (SpectrumDisplay). The old FM-looking band is kept as a simple example.
+// Since Dec 21 that's one VHF band, 30 to 300 MHz (VHFBandDisplay). The old
+// FM-looking band is kept as a simple example.
 
 /// A place on the band. Always 0..<1.
 public struct BandPosition: Equatable, Hashable {
@@ -52,7 +52,7 @@ public func bellStrength(distance: Double, width: Double) -> Double {
 public protocol BandDisplay {
     /// The frequency for a position, in the display's own units.
     func frequency(at position: BandPosition) -> Double
-    /// The number as the readout shows it, e.g. "19.93".
+    /// The number as the readout shows it, e.g. "207.4".
     func label(at position: BandPosition) -> String
     /// The unit that goes with that number, e.g. "MHz".
     func unit(at position: BandPosition) -> String
@@ -66,7 +66,7 @@ public struct ScaleMark {
     public let label: String?
 }
 
-/// SUPERSEDED Nov 19 by SpectrumDisplay: an FM-looking band, 87.5 to 108.0.
+/// SUPERSEDED (now VHFBandDisplay): an FM-looking band, 87.5 to 108.0.
 /// Kept as the simplest example of a BandDisplay.
 /// Position 0 reads 87.5; just under 1 reads 108.0; then it loops back to 87.5.
 public struct FMBandDisplay: BandDisplay {
@@ -99,4 +99,4 @@ public struct FMBandDisplay: BandDisplay {
 }
 
 /// The display the app uses. Swap this one line to change the whole band's numbers.
-public let currentBandDisplay: BandDisplay = SpectrumDisplay()
+public let currentBandDisplay: BandDisplay = VHFBandDisplay()

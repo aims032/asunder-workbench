@@ -37,9 +37,7 @@ struct AnalyzerPanel: View {
         VStack(spacing: 8) {
             AnalyzerScreen(model: model, panel: panel, pinned: mark.pin?.position)
             HStack(spacing: 6) {
-                // The span is read at the dial's current spot, so it's only
-                // approximate as the dial moves (the screen's bottom line is exact).
-                PanelKey(name: "SPAN", value: AnalyzerLabels.span(center: model.readoutCenter, span: panel.span),
+                PanelKey(name: "SPAN", value: AnalyzerLabels.span(panel.span),
                          lit: false) {
                     haptics.tick(strength: 0.4)
                     keys = keys.tappingSpan()

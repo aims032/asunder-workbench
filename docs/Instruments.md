@@ -31,7 +31,7 @@ Decisions from Nov 19 (Phase 1 sound). Newest wins.
 18. **Confirmed (Nov 19):** **Noise temperature reads as physics**, not studio talk. Hot = more energy = brighter: moving days hiss more and sound restless. Cold = Still days: the hiss drains out and leaves a lower, darker, quieter rumble. (§2)
 19. **Confirmed (Nov 19):** **The Carrier is heard as a zero-beat whistle**, the way a shortwave set sounds: off to the side a whistle, its pitch sliding down as you tune toward center, settling to a low hum dead on. Strength still follows the bell curve. Refines "a faint, steady line" (§3) for the ear; on the analyzer it is still one steady line.
 20. **Confirmed (Nov 19):** **The Carrier's day-turn kink is a dropout.** At every day turn it cuts out for a second or two, then comes back, on every phone at the same moment. Length is Proposed (1.5 s). (§3)
-21. **Confirmed (Nov 19):** **The band is a wide spectrum, from radio up through infrared and visible light**, the bench Evan envisions for the Physicist and Hannah. Numbers are log-spaced, so every tenfold gets equal room, the way wideband analyzers draw it. One wheel with many more notches, not a band switch. The top stops at light: Evan chose not to stretch it to the string (Planck) scale, "it would already be too much to go that far." Exact ends are placeholders (3 kHz to 1,000 THz).
+21. ~~**Confirmed (Nov 19):** **The band is a wide spectrum, from radio up through infrared and visible light**, the bench Evan envisions for the Physicist and Hannah. Numbers are log-spaced, so every tenfold gets equal room, the way wideband analyzers draw it. One wheel with many more notches, not a band switch. The top stops at light: Evan chose not to stretch it to the string (Planck) scale, "it would already be too much to go that far." Exact ends are placeholders (3 kHz to 1,000 THz).~~ **Superseded Dec 21** (26).
    - *Physics hygiene (Claude, Nov 19):* strings vibrate around 10⁴³ Hz, far past anything a bench can receive. The band is what the Physicist's equipment can hear, not what the Asunder is made of; strings stay his theory of the place (Theoretical Concepts). **Proposed:** the vibration idea lives on the bench in ratios, the simple ratios that close a figure on the scope and set the Breathers' rhythms (§5, §6), not in the band's range.
 
 Decisions from Nov 20 (Phase 3, the analyzer). Newest wins.
@@ -39,6 +39,11 @@ Decisions from Nov 20 (Phase 3, the analyzer). Newest wins.
 23. **Confirmed (Nov 20):** **The analyzer's trace is swept from the band**, not taken from the speaker. For each point across the screen it computes the energy there from the same clock and laws as the sound, so it works at any span and every phone draws the same picture. Supersedes the Nov 6 "FFT over the mixed output" (§10): the phone's sound only holds 0 to 24 kHz, so an FFT of it could show only a sliver of the wide band. (§4)
 24. **Confirmed (Nov 20):** **The analyzer keeps a history, as a spectrogram**: a second view under (or instead of) the trace, one row per past sweep. It answers "does it keep a history?" the digital way, not on paper. (§4, Open 12)
 25. **Confirmed (Nov 20):** **Layout: the analyzer on top, the dial at the bottom**, portrait. Room for the scope is still to be found. In Phase 3 the screen is built properly (it's display, not artwork); the chassis, keys and knob are plain placeholders for Evan's art. (§0)
+
+Decision from Dec 21 (Evan's note in the Figma wireframe). Newest wins.
+26. **Confirmed (Dec 21):** **The dial is one VHF band, 30 to 300 MHz, evenly spaced.** In Evan's words: "Bess mixes her light with a laser so she comes out as radio." Supersedes the wide spectrum (21). It is still a loop: just under 300 comes round to 30. Even spacing means equal steps on the band are equal steps in MHz.
+   - *Physics (Claude, Dec 21):* mixing two lights and listening to the difference between them is real, and is called heterodyning. Read that way, her signal is light, and the dial shows how far she is from the laser. The Carrier's zero-beat whistle (19) works on the same principle.
+   - *Proposed (Claude, Dec 21):* a close-up scale under the whole-band one, showing the few MHz around the dial sliding past a fixed needle. It isn't in the wireframe. Placeholders: the Carrier reads about 119.6 MHz (same spot on the wheel as before); the three stand-in transmissions are at 142.3, 71.4 and 33.1 MHz.
 
 ---
 
@@ -102,7 +107,7 @@ The "frequencies that act a certain way." These are structures in the noise, not
 
 Rules carried from Transmission Rules without change: the week and its three-day advance; Still days hold everything; positions wrap because the band is a loop.
 
-**On hold (Evan, Nov 19):** no new features go on the band yet. Now that the band is a wide spectrum, radio through light (decision 21), Evan wants to develop the logic of *why* things behave the way they do on it before any are placed: what each feature is, why it lives where it does, why it moves. The table above stays as background. Lineup, voices and placement wait for him.
+**On hold (Evan, Nov 19):** no new features go on the band yet. Evan wants to develop the logic of *why* things behave the way they do on it before any are placed: what each feature is, why it lives where it does, why it moves. The table above stays as background. Lineup, voices and placement wait for him.
 
 **Why run the real rules before launch.** A listener who has watched the analyzer for a month knows the band's habits the night the first transmission arrives, and sees at once that the new line *doesn't behave like interference*. The regulars recognize a stranger. That's what makes the first transmission an event. The terminal can carry the hints for these pages from day one; nothing on the band confirms a rule until there's a voice to confirm it with.
 

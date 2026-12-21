@@ -36,7 +36,7 @@ public enum TuningIn {
 
     /// Where a transmission sits on the band (0 to 1).
     public static func position(of entry: ScheduledTransmission) -> BandPosition {
-        SpectrumDisplay().position(ofHz: entry.frequencyHz)
+        VHFBandDisplay().position(ofHz: entry.frequencyHz)
     }
 
     /// Is this transmission on the band at this moment? From its day onward it
@@ -184,32 +184,26 @@ public enum TuningIn {
 
     // MARK: The clues, as words
 
-    /// Where it lives, the way the dial's readout shows it: "14.23 MHz".
+    /// Where it lives, the way the dial's readout shows it: "207.4 MHz".
     public static func dialLabel(_ entry: ScheduledTransmission) -> String {
-        let r = SpectrumDisplay.readout(hz: entry.frequencyHz)
-        return "\(r.number) \(r.unit)"
+        "\(VHFBandDisplay.megahertz(entry.frequencyHz)) MHz"
     }
 
-    /// The header the Physicist writes on a field log entry: "14.23 MHz · 02:10".
+    /// The header the Physicist writes on a field log entry: "207.4 MHz · 02:10".
     public static func logHeader(_ entry: ScheduledTransmission) -> String {
         "\(dialLabel(entry)) · \(entry.logTime)"
     }
 
-    /// The rough range Bess prints on the bare slip: "14.2–14.3 MHz" at
-    /// TuneInTuning.noticeDigits = 3. Rounded down and up to that many digits,
-    /// so the real frequency is always somewhere inside it.
+    /// The rough range Bess prints on the bare slip: "207–208 MHz" at
+    /// TuneInTuning.noticeWidthMHz = 1. The real frequency is always inside it.
     public static func noticeRange(_ entry: ScheduledTransmission) -> String {
-        let r = SpectrumDisplay.readout(hz: entry.frequencyHz)
         if let written = entry.noticeRange {
-            return "\(written) \(r.unit)"
+            return "\(written) MHz"
         }
-        let value = Double(r.number) ?? 0
-        let digits = max(1, TuneInTuning.noticeDigits)
-        let place = Int(log10(value).rounded(.down)) - (digits - 1)  // 14.23 at 3 digits: tenths (-1)
-        let step = pow(10, Double(place))
-        let decimals = max(0, -place)
-        let low = (value / step + 1e-9).rounded(.down) * step
-        return "\(fixed(low, decimals: decimals))–\(fixed(low + step, decimals: decimals)) \(r.unit)"
+        let width = TuneInTuning.noticeWidthMHz
+        let low = (entry.frequencyHz / 1e6 / width + 1e-9).rounded(.down) * width
+        let decimals = width < 1 ? 1 : 0
+        return "\(fixed(low, decimals: decimals))–\(fixed(low + width, decimals: decimals)) MHz"
     }
 
     /// A number written with exactly `decimals` digits after the point: 14.2, 7.00.

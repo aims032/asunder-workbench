@@ -12,11 +12,11 @@ public enum Tuning {
 
     // MARK: Band
 
-    /// How many notches in one lap of the whole band. The wide band spans
-    /// about 11.5 tenfolds (3 kHz to 1,000 THz), so 2,300 is about 200 notches
-    /// per tenfold: each notch is ~1.2% higher in frequency than the last.
+    /// How many notches in one lap of the whole band. The band is
+    /// 270 MHz wide (30 to 300), so with 2,300 each notch is about 0.12 MHz.
     /// Bigger = finer tuning, but a longer trip round the band.
-    /// Smaller = coarser, quicker to cross. (Was 205 on the old FM band.)
+    /// Smaller = coarser, quicker to cross. Past 2,700, neighboring notches start to
+    /// show the same number, because the readout has one decimal.
     /// Features don't need to sit on a notch: the wheel snaps onto them (snapToFeature).
     public static let notchesPerLap: Double = 2_300
 
@@ -37,9 +37,9 @@ public enum Tuning {
     public static let flickSmoothing: Double = 0.035
 
     /// The fastest a flick can spin the wheel, in detents per second.
-    /// 700 with coastFriction 1.6 carries a hard flick ~440 notches, about two
-    /// tenfolds; five or six hard flicks go all the way round the band.
-    /// (Nov 19: up from 300 when the band got wide.)
+    /// 700 with coastFriction 1.6 carries a hard flick ~440 notches, about
+    /// 50 MHz; five or six hard flicks go all the way round the band.
+    /// (Nov 19: up from 300, when a lap grew to 2,300 notches.)
     public static let maxFlickSpeed: Double = 700
 
     // MARK: Dial: the coast
@@ -73,6 +73,20 @@ public enum Tuning {
     /// 0 = locked to the wheel (feels digital). 0.07 = a slight, physical lag.
     /// 0.2+ = a lazy, heavy needle that swings in after you.
     public static let needleLag: Double = 0.07
+
+    // MARK: Dial: the close-up scale
+
+    /// How far apart whole MHz are on the close-up scale, in screen points.
+    /// Bigger = more magnified, so the strip races and the band feels bigger.
+    /// Smaller = calmer, with more of the band in view. 40 shows about 9 MHz.
+    /// (At about 120 the strip moves exactly as fast as your thumb.)
+    public static let closeScalePointsPerMHz: Double = 40
+
+    /// How many ticks each MHz is cut into on the close-up scale. 5 = one
+    /// every 0.2 MHz. More = finer and busier.
+    public static let closeScaleTicksPerMHz: Int = 5
+
+    // MARK: Dial: safety
 
     /// Safety cap on one physics step, in seconds. If the phone stalls,
     /// the wheel won't leap across the band when it catches up. Rarely touched.
@@ -620,10 +634,10 @@ public enum TuneInTuning {
     /// comes onto the band (a rough range and a time, no words). Evan's to change.
     public static let noticeWord: String = "SIGNAL"
 
-    /// How rough the range on that slip is, in significant digits. 3 turns
-    /// 14.23 MHz into "14.2–14.3". 2 would be "14–15" (much harder to find);
-    /// 4 gives it away.
-    public static let noticeDigits: Int = 3
+    /// How rough the range on that slip is, in MHz. 1 turns
+    /// 142.3 MHz into "142–143", about 9 notches to search. 10 would be
+    /// "140–150" (much harder to find); 0.1 gives it away.
+    public static let noticeWidthMHz: Double = 1
 }
 
 // SCOPE TUNING: the CRT screen on the bench (see Scope.swift).
