@@ -22,7 +22,7 @@ Sync note: the claude.ai project's own docs may hold more detail on the Nov 7 lo
 
 ## Reference instruments
 
-**Confirmed (Nov 20): the analyzer is modeled on the Keysight N9032B**, a modern swept signal analyzer: a big digital screen in a hardware chassis with hard keys and a rotary knob. Evan's words: "a hybrid between a digital and analogue interface." The screen is built in Phase 3 (dark glass, a 10 x 10 grid, an amber glowing trace, a spectrogram in amber); the chassis waits for his art. Amber for the trace and spectrogram is a placeholder in `AsunderRN/src/analyzer/AnalyzerScreen.tsx`.
+**Confirmed (Nov 20): the analyzer is modeled on the Keysight N9032B**, a modern swept signal analyzer: a big digital screen in a hardware chassis with hard keys and a rotary knob. Evan's words: "a hybrid between a digital and analogue interface." The screen is built in Phase 3 (dark glass, a 10 x 10 grid, an amber glowing trace, a spectrogram in amber); the chassis waits for his art. Amber for the trace and spectrogram is a placeholder in `Asunder/Analyzer/AnalyzerScreen.swift`.
 
 Offered Nov 12, before the N9032B was chosen: real analog gear Claude showed Evan as starting points for the analyzer. He accepted "a glowing CRT trace" as the working read then.
 
