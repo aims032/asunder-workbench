@@ -42,6 +42,27 @@ public enum Tuning {
     /// (Nov 19: up from 300, when a lap grew to 2,300 notches.)
     public static let maxFlickSpeed: Double = 700
 
+    /// How fast your finger must be moving as it lifts, in detents per second, to
+    /// count as a flick. Slower than this and the wheel stays where you left it.
+    /// Bigger = only real swipes spin it. Smaller = gentle pushes coast too, but
+    /// below about 14 the roll of a lifting fingertip starts to count as a flick.
+    public static let flickSpeed: Double = 20
+
+    // Lifting your finger. A fingertip rolls as it leaves the glass, which would
+    // turn the wheel. If the finger was resting just before, that roll is undone.
+
+    /// How long your finger must hold still to count as resting, in seconds.
+    /// Smaller = a brief pause is enough. Bigger = only a deliberate stop counts.
+    public static let restTime: Double = 0.12
+
+    /// How much a resting finger may tremble, in detents, and still be resting.
+    public static let restWobble: Double = 0.1
+
+    /// How long before the lift the roll can start, in seconds. Bigger = forgives a
+    /// lazier lift, but a quick last nudge just before letting go gets undone too.
+    /// 0 = nearly none of it is undone.
+    public static let liftTime: Double = 0.1
+
     // MARK: Dial: the coast
 
     /// How fast a spinning wheel slows down. This is the "weight" of the wheel.

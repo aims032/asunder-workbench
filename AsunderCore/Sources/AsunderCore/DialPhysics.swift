@@ -12,7 +12,7 @@ import Foundation
 /// How it's driven, once per screen frame:
 ///     grab()            finger down: the wheel stops dead under it
 ///     drag(by:)         finger moved: the wheel follows it exactly
-///     release()         finger up: the wheel keeps the finger's speed
+///     release()         finger up: a flick keeps spinning, anything slower stays put
 ///     step(dt)          time passes: coast, slow down, settle into a notch
 public struct DialPhysics {
 
@@ -33,6 +33,16 @@ public struct DialPhysics {
     private var settleTarget: Double?
     /// Finger movement since the last step, used to measure flick speed.
     private var pendingDrag: Double = 0
+
+    // Watching for the finger to rest, so that lifting it can't move the tuning.
+    /// Where the finger last was when we checked it for movement.
+    private var stillPlace: Double = 0
+    /// How long it has stayed there, in seconds.
+    private var stillFor: Double = 0
+    /// The last place the finger properly rested, if it has rested since it landed.
+    private var restPlace: Double?
+    /// How long ago it left that place, in seconds.
+    private var sinceRest: Double = 0
 
     public init(start: Double) {
         position = start
@@ -65,6 +75,10 @@ public struct DialPhysics {
         velocity = 0
         settleTarget = nil
         pendingDrag = 0
+        stillPlace = position
+        stillFor = 0
+        restPlace = nil
+        sinceRest = 0
     }
 
     /// The finger moved the wheel by `delta` (band fraction). Tracks exactly.
@@ -79,9 +93,10 @@ public struct DialPhysics {
         let limit = Tuning.maxFlickSpeed * Tuning.detentSpacing
         velocity = min(max(velocity, -limit), limit)
 
-        // Let go slowly (or not moving): drop into the nearest notch.
-        if abs(velocity) < Tuning.settleSpeed * Tuning.detentSpacing {
+        // Too slow to be a flick: the hand was placing it, so it stays put.
+        if abs(velocity) < Tuning.flickSpeed * Tuning.detentSpacing {
             velocity = 0
+            undoLift()
             beginSettle(towards: nil)
         }
     }
@@ -107,6 +122,7 @@ public struct DialPhysics {
             let instant = pendingDrag / dt
             velocity += (instant - velocity) * ease(dt, over: Tuning.flickSmoothing)
             pendingDrag = 0
+            watchForRest(dt)
 
         } else if let target = settleTarget {
             // Seating into a notch.
@@ -136,8 +152,38 @@ public struct DialPhysics {
 
     // MARK: Helpers
 
-    /// Start easing into a notch. Moving forward, take the next notch ahead
-    /// (no backwards jerk); with no direction, take the nearest one.
+    /// Called every step while a finger is on the wheel: notes where it rests.
+    private mutating func watchForRest(_ dt: Double) {
+        sinceRest += dt
+        if abs(position - stillPlace) <= Tuning.restWobble * Tuning.detentSpacing {
+            stillFor += dt
+            return
+        }
+        // It moved. If it had been resting until now, remember where.
+        if stillFor >= Tuning.restTime {
+            restPlace = stillPlace
+            sinceRest = 0
+        }
+        stillPlace = position
+        stillFor = 0
+    }
+
+    /// A fingertip rolls a little as it leaves the glass, which turns the wheel.
+    /// If the finger was resting just before it lifted, go back to that spot.
+    private mutating func undoLift() {
+        if stillFor >= Tuning.restTime {
+            // Resting right up to the lift. Only a last-instant jump needs undoing.
+            if abs(position - stillPlace) > Tuning.restWobble * Tuning.detentSpacing {
+                position = stillPlace
+            }
+        } else if let restPlace, sinceRest <= Tuning.liftTime {
+            position = restPlace
+        }
+    }
+
+    /// Start easing into a notch after a coast: the next notch ahead, so there's
+    /// no backwards jerk. With no direction (it was let go, not flicked) it
+    /// stays exactly where it was left, between notches or not.
     /// But if a feature's center is close to where the wheel is, settle on the
     /// feature instead (lock-on snap).
     /// Does nothing when notches are turned off (settleRate = 0).
@@ -147,13 +193,9 @@ public struct DialPhysics {
             settleTarget = feature
             return
         }
+        guard let direction else { return }
         let inDetents = position / Tuning.detentSpacing
-        let notch: Double
-        switch direction {
-        case let d? where d > 0: notch = inDetents.rounded(.up)
-        case let d? where d < 0: notch = inDetents.rounded(.down)
-        default:                 notch = inDetents.rounded()
-        }
+        let notch = direction > 0 ? inDetents.rounded(.up) : inDetents.rounded(.down)
         settleTarget = notch * Tuning.detentSpacing
     }
 

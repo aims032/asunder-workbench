@@ -101,14 +101,45 @@ final class DialPhysicsTests: XCTestCase {
         XCTAssertLessThan(abs(dial.position - lifted), detent, "just seats into the nearest notch")
     }
 
-    func testSlowReleaseSettlesToTheNearestNotch() {
+    // MARK: Lifting the finger doesn't move the tuning
+
+    func testLiftingAStillFingerLeavesTheTuningExactlyThere() {
         var dial = DialPhysics(start: 0)
         dial.grab()
-        dial.drag(by: 0.4 * detent)
+        dial.drag(by: 0.4 * detent)              // between two notches
         for _ in 0..<60 { dial.step(frame) }
         dial.release()
         runToRest(&dial)
-        XCTAssertEqual(dial.position, 0, accuracy: 1e-12, "0.4 of a notch rolls back to 0")
+        XCTAssertEqual(dial.position, 0.4 * detent, accuracy: 1e-12)
+    }
+
+    /// A fingertip rolls a few points as it leaves the glass.
+    func testTheRollOfALiftingFingerIsUndone() {
+        for fps in [60.0, 120.0] {
+            for points in [-8.0, -3.0, 3.0, 8.0] {
+                var dial = DialPhysics(start: 0.3)
+                dial.grab()
+                for _ in 0..<10 { dial.drag(by: 2 * detent); dial.step(1 / fps) }
+                for _ in 0..<Int(fps / 2) { dial.step(1 / fps) }   // rests for half a second
+                let rested = dial.position
+                let frames = Int(fps * 0.05)                       // the roll takes 0.05 s
+                for _ in 0..<frames {
+                    dial.drag(by: points / Tuning.pointsPerDetent / Double(frames) * detent)
+                    dial.step(1 / fps)
+                }
+                dial.release()
+                runToRest(&dial, frame: 1 / fps)
+                XCTAssertEqual(dial.position, rested, accuracy: 0.11 * detent, "\(points) points at \(fps) fps")
+            }
+        }
+    }
+
+    func testASlowDragStopsWhereItWasLetGo() {
+        var dial = DialPhysics(start: 0.3)
+        flick(&dial, perFrame: 0.2 * detent, frames: 60)   // 12 notches a second: placing, not flicking
+        let lifted = dial.position
+        runToRest(&dial)
+        XCTAssertEqual(dial.position, lifted, accuracy: 1e-12)
     }
 
     func testFlickSpeedIsCapped() {
