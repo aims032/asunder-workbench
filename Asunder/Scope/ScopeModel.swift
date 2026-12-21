@@ -28,13 +28,18 @@ final class ScopeModel {
 
     let switchboard: SwitchboardModel
     let player: TransmissionPlayer
+    private let mark: MarkModel
+    private let gauge: ClarityModel
     @ObservationIgnored private let needle: () -> BandPosition
     @ObservationIgnored private let ticker = FrameTicker()
     @ObservationIgnored private var previewStartsAt: Double = -1e9
 
-    init(switchboard: SwitchboardModel, player: TransmissionPlayer, needle: @escaping () -> BandPosition) {
+    init(switchboard: SwitchboardModel, player: TransmissionPlayer, mark: MarkModel, gauge: ClarityModel,
+         needle: @escaping () -> BandPosition) {
         self.switchboard = switchboard
         self.player = player
+        self.mark = mark
+        self.gauge = gauge
         self.needle = needle
         ticker.onFrame = { [weak self] dt in self?.frame(dt) }
         ticker.start()
@@ -53,6 +58,28 @@ final class ScopeModel {
     /// Whether the tape is running, and the clock time it was at 0.
     var playing: Bool { player.tape != nil }
     var tapeStartedAt: Double { player.tape?.startedAtSeconds ?? 0 }
+
+    // THE CLOSER VIEW, opened by the analyzer's MARK key (AsunderCore/CloserView.swift).
+
+    /// The transmission the closer view is showing, or nil when it isn't open.
+    var closerView: ScheduledTransmission? {
+        guard let id = mark.pin?.id, let entry = transmissionSchedule.first(where: { $0.id == id }),
+              CloserView.isOpen(pinned: entry, dial: needle(), linePlaying: playing && line != nil)
+        else { return nil }
+        return entry
+    }
+
+    /// How clear its beams are right now.
+    func closerViewClarity(_ entry: ScheduledTransmission) -> Double {
+        CloserView.clarity(entry, dial: needle(), gauge: gauge.state.clarity)
+    }
+
+    /// The moment of the transmission it's showing: the tape's while TRIG plays
+    /// this one, otherwise wherever its endless loop is on the shared clock.
+    func closerViewSeconds(_ entry: ScheduledTransmission) -> Double {
+        let now = Date().timeIntervalSince1970
+        return player.slip?.id == entry.id ? now - tapeStartedAt : entry.recording.loopSeconds(at: now)
+    }
 
     func startPreview() {
         previewStartsAt = Date().timeIntervalSince1970

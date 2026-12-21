@@ -780,6 +780,16 @@ public enum ScopeTuning {
     /// phone each frame. Only matters until there are real recordings.
     public static let signalHarmonics: Int = 24
 
+    // MARK: The closer view (what MARK opens, CloserView.swift)
+
+    /// Which voice each beam draws: channel 1 (this reality), then channel 2
+    /// (Asunder's). PLACEHOLDER: the stand-in voices aren't anyone yet.
+    public static let closerViewVoices: [String] = ["voice-1", "voice-2"]
+
+    /// How clear the closer view is, dead on, before you've built any CLARITY, 0
+    /// to 1. Lower = more fuzz to clear with the joystick. 1 = clear straight away.
+    public static let closerViewStart: Double = 0.45
+
     // MARK: Waveform mode (the wave of the sound, left to right)
 
     /// How many squares (divisions) the grid has across and up. A real scope has 10 by 8.

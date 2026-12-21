@@ -6,14 +6,14 @@ import AsunderCore
 /// real, chassis plain"); Evan's artwork for them comes in Phase 4. Each key's
 /// look is in PanelKey, apart from what it does.
 ///
-/// THE KEYS (wireframe, Dec 20): three, each one tap.
+/// THE KEYS (wireframe, Dec 21): two, each one tap.
 ///   SPAN   how wide a slice of the band the screen shows. Each tap is one
 ///          step closer in, then back round to the whole band.
-///   TRACE  how the trace is drawn (Clear Write, Average, Max Hold).
-///   MARK   pins the transmission you're locked on (MarkModel in ClarityModel.swift).
-/// The big knob is gone: the joystick beside the readout fine-tunes instead
-/// (Knob.swift is kept for when it comes back). RES BW, REF, VIEW and INPUT
-/// have no key now. The first three stay where they start; the input follows
+///   MARK   pins the transmission you're locked on and opens a closer view of
+///          it on the scope (MarkModel in ClarityModel.swift).
+/// The big knob is gone: the joystick beside the readout tunes instead
+/// (Knob.swift is kept for when it comes back). RES BW, REF, TRACE, VIEW and
+/// INPUT have no key now. All but INPUT stay where they start; the input follows
 /// the cord board (see below).
 struct AnalyzerPanel: View {
     let model: AnalyzerModel
@@ -42,11 +42,6 @@ struct AnalyzerPanel: View {
                     haptics.tick(strength: 0.4)
                     keys = keys.tappingSpan()
                 }
-                PanelKey(name: "TRACE", value: panel.traceMode.name, lit: false) {
-                    haptics.tick(strength: 0.4)
-                    keys = keys.nextTraceMode()
-                    model.clear()  // a new trace mode starts a fresh trace
-                }
                 PanelKey(name: "MARK", value: markValue, lit: mark.pin != nil, lamp: true) {
                     // A firm tick when it pins something, a soft one when it doesn't.
                     haptics.tick(strength: mark.press() ? 0.8 : 0.2)
@@ -63,8 +58,9 @@ struct AnalyzerPanel: View {
         }
     }
 
+    /// What the MARK key says under its name. PLACEHOLDER words.
     private var markValue: String {
-        guard let pin = mark.pin else { return "---" }
+        guard let pin = mark.pin else { return mark.canPin ? "READY" : "NO LOCK" }
         return "\(currentBandDisplay.label(at: pin.position)) \(currentBandDisplay.unit(at: pin.position))"
     }
 }

@@ -132,10 +132,12 @@ final class TriggerModel {
 
 /// THE MARK KEY (wireframe, Dec 20): pins a transmission once you've found it.
 ///
-/// Press MARK while the dial is locked on a transmission and three things
+/// Press MARK while the dial is locked on a transmission and four things
 /// happen: the key's lamp lights, a thin line on the analyzer stays on that
-/// spot even when you tune away, and Bess prints a short MARK slip.
-/// Press it anywhere else and the pin (if there is one) is taken off.
+/// spot even when you tune away, the scope opens a closer view of the signal
+/// (AsunderCore/CloserView.swift), and Bess prints a short MARK slip.
+/// Press it again, or anywhere else on the band, and the pin is taken off.
+/// Pressing it while locked on a different transmission moves the pin there.
 ///
 /// PLACEHOLDERS, Evan's to decide: what the slip says, whether you can hold
 /// more than one pin, and whether a pin is remembered between sessions (for
@@ -160,12 +162,16 @@ final class MarkModel {
         self.printer = printer
     }
 
+    /// Whether the dial is on something MARK could pin.
+    var canPin: Bool { tuneIn.status.stage == .locked }
+
     /// The key was pressed. Gives back true if something is pinned afterwards.
     @discardableResult
     func press() -> Bool {
         let status = tuneIn.status
         guard status.stage == .locked,
-              let entry = transmissionSchedule.first(where: { $0.id == status.nearestId }) else {
+              let entry = transmissionSchedule.first(where: { $0.id == status.nearestId }),
+              entry.id != pin?.id else {
             pin = nil
             return false
         }

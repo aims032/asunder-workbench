@@ -113,6 +113,43 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertFalse(gauge.canFocus(locked: locked), "but it doesn't stay ready for good")
     }
 
+    // MARK: The closer view (what MARK opens on the scope)
+
+    private func dial(_ notches: Double, from entry: ScheduledTransmission) -> BandPosition {
+        BandPosition(TuningIn.position(of: entry).value + notches * Tuning.detentSpacing)
+    }
+
+    func testTheCloserViewOpensOnThePinAndClosesWhenYouTuneAway() {
+        let entry = transmissionSchedule[0]
+        XCTAssertTrue(CloserView.isOpen(pinned: entry, dial: dial(0, from: entry), linePlaying: false))
+        XCTAssertTrue(CloserView.isOpen(pinned: entry, dial: dial(1, from: entry), linePlaying: false))
+        XCTAssertFalse(CloserView.isOpen(pinned: entry, dial: dial(20, from: entry), linePlaying: false))
+        XCTAssertFalse(CloserView.isOpen(pinned: entry, dial: dial(0, from: entry), linePlaying: true),
+                       "a patched line that's playing takes the screen")
+    }
+
+    func testClarityClearsTheCloserView() {
+        let entry = transmissionSchedule[0]
+        let on = dial(0, from: entry)
+        XCTAssertEqual(CloserView.clarity(entry, dial: on, gauge: 0), ScopeTuning.closerViewStart, accuracy: 1e-6)
+        XCTAssertEqual(CloserView.clarity(entry, dial: on, gauge: 1), 1, accuracy: 1e-6)
+        XCTAssertLessThan(CloserView.clarity(entry, dial: dial(2, from: entry), gauge: 1), 0.7)
+    }
+
+    /// Each channel draws only its own voice. In the stand-in they take turns.
+    func testEachChannelDrawsItsOwnVoice() {
+        func loudest(channel: Int, from start: Double) -> Double {
+            var samples = [Double](repeating: 0, count: 4000)
+            CloserView.window(into: &samples, transmission: .standIn, channel: channel,
+                              startSeconds: start, secondsPerSample: 0.0005, clarity: 1)
+            return samples.map(abs).max()!
+        }
+        XCTAssertGreaterThan(loudest(channel: 1, from: 1), 0.1)
+        XCTAssertEqual(loudest(channel: 2, from: 1), 0)
+        XCTAssertEqual(loudest(channel: 1, from: 5), 0)
+        XCTAssertGreaterThan(loudest(channel: 2, from: 5), 0.1)
+    }
+
     // MARK: The CLARITY gauge
 
     /// Run the gauge for `seconds`, in small steps, with the stick and the lock held as given.

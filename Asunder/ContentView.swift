@@ -3,7 +3,7 @@ import AsunderCore
 
 /// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
 /// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
-/// the clock line, the analyzer with its three keys, the scope with its four
+/// the clock line, the analyzer with its two keys, the scope with its four
 /// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
 /// the joystick, then the whole-band scale, the close-up scale
 /// (added Dec 21, not in the wireframe) and the wheel under the thumb.

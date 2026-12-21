@@ -22,7 +22,7 @@ final class Bench {
     let tuneIn: TuneInWatcher
     /// The CLARITY gauge on the scope (BenchControls/ClarityModel.swift).
     let clarity: ClarityModel
-    /// The analyzer's MARK key: what is pinned.
+    /// The analyzer's MARK key: what is pinned, and so what the scope looks closer at.
     let mark: MarkModel
     /// The scope's TRIG key: plays what FOCUS is holding.
     let trigger: TriggerModel
@@ -50,13 +50,16 @@ final class Bench {
         self.printer = printer
         self.switchboard = switchboard
         self.player = player
-        scope = ScopeModel(switchboard: switchboard, player: player, needle: { dial.needle })
         let tuneIn = TuneInWatcher(dial: dial, printer: printer)
         self.tuneIn = tuneIn
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
-        mark = MarkModel(tuneIn: tuneIn, printer: printer)
+        let mark = MarkModel(tuneIn: tuneIn, printer: printer)
+        self.mark = mark
+        // The scope watches MARK and CLARITY too, for the closer view.
+        scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,
+                           needle: { dial.needle })
 
         // The cable between the two screens: whenever the switchboard changes, tell
         // the analyzer which phone line (if any) is patched into its input jack.
