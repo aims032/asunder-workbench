@@ -24,6 +24,8 @@ final class Bench {
     let clarity: ClarityModel
     /// The analyzer's MARK key: what is pinned, and so what the scope looks closer at.
     let mark: MarkModel
+    /// The switch beside the joystick: which instrument the stick works.
+    let stickSwitch = StickSwitchModel()
     /// The scope's TRIG key: plays what FOCUS is holding.
     let trigger: TriggerModel
 

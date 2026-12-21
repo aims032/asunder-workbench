@@ -43,11 +43,20 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertLessThan((165 - 142.3) / (Stick.tuneSpeed(1) * mhzPerNotch), 10)
     }
 
-    func testPushingUpAtAnAngleDoesNotTune() {
-        let tilted = Stick.oneWay(across: 0.4, up: 0.9)
-        XCTAssertEqual(Stick.tuneSpeed(tilted.across), 0)
-        XCTAssertEqual(tilted.up, 0.9)
-        XCTAssertEqual(Stick.oneWay(across: -0.9, up: 0.4).up, 0)
+    func testTheSwitchLetsOnlyOneJobThrough() {
+        // On the analyzer: sideways tunes, and up/down is ignored however hard it's pushed.
+        let tuning = StickTarget.analyzer.routed(across: 0.4, up: 0.9)
+        XCTAssertEqual(tuning.across, 0.4)
+        XCTAssertEqual(tuning.up, 0)
+        // On the scope: up/down sets clarity, and a sideways push can't tune.
+        let clearing = StickTarget.scope.routed(across: -0.9, up: 0.4)
+        XCTAssertEqual(Stick.tuneSpeed(clearing.across), 0)
+        XCTAssertEqual(clearing.up, 0.4)
+    }
+
+    func testTheSwitchFlipsBetweenTheTwo() {
+        XCTAssertEqual(StickTarget.analyzer.other, .scope)
+        XCTAssertEqual(StickTarget.scope.other, .analyzer)
     }
 
     /// The whole trip, the way a thumb would do it: travel, creep, let go.

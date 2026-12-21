@@ -4,7 +4,8 @@ import AsunderCore
 /// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
 /// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
 /// the clock line, the analyzer with its two keys, the scope with its four
-/// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
+/// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp,
+/// the joystick's ANLZ / SCOPE switch (added Dec 21, not in the wireframe) and
 /// the joystick, then the whole-band scale, the close-up scale
 /// (added Dec 21, not in the wireframe) and the wheel under the thumb.
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
@@ -35,6 +36,7 @@ struct ContentView: View {
                         .padding(.top, 10)
                         .padding(.bottom, 12)
                     ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                               stickSwitch: bench.stickSwitch,
                                haptics: bench.haptics)
                         .frame(height: room * 2 / 5)
                         .padding(.bottom, 8)
@@ -58,9 +60,17 @@ struct ContentView: View {
 
                 LockLamp(status: bench.tuneIn.status)
 
+                // Which instrument the joystick works. Flipping it lets go of
+                // whatever the stick was doing for the other one.
+                StickSwitch(model: bench.stickSwitch) {
+                    dial.stickAcross = 0
+                    bench.clarity.stickUp = 0
+                    bench.haptics.tick()
+                }
+
                 Joystick(size: Self.joystickSize) { across, up in
-                    // One job at a time: tuning or CLARITY, whichever is pushed further.
-                    let push = Stick.oneWay(across: across, up: up)
+                    // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
+                    let push = bench.stickSwitch.target.routed(across: across, up: up)
                     dial.stickAcross = push.across
                     bench.clarity.stickUp = push.up
                 }
