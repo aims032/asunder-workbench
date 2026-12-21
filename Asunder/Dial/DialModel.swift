@@ -5,7 +5,7 @@ import AsunderCore
 
 /// The live dial: owns the physics and runs it every frame. Each frame it
 ///   - tells the radio where it's tuned,
-///   - plays the lock pulse when the wheel arrives on the Carrier,
+///   - plays the lock pulse when the wheel arrives on the Carrier or a transmission,
 ///   - plays a haptic tick when the wheel passes any other notch.
 /// Touching it also turns the radio on, if it was off.
 /// Views read `needle` and `wheelDetents` from here and redraw automatically
@@ -22,6 +22,8 @@ final class DialModel {
     @ObservationIgnored private var lastDetent: Int
     @ObservationIgnored private var lastTickTime: CFTimeInterval = 0
     @ObservationIgnored private var lock = LockDetector()
+    /// The same lock pulse, for arriving on a transmission (TuningIn.swift).
+    @ObservationIgnored private var signalLock = LockDetector()
 
     /// `start` is where the dial sits when the app opens.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8);
@@ -30,7 +32,14 @@ final class DialModel {
         // Built in a local first: an @Observable class can't read its own
         // properties until every one of them has a value.
         var startState = DialPhysics(start: start)
-        startState.snapPoints = [Carrier.position]   // the wheel snaps onto features
+        // The wheel snaps onto features: the Carrier, and every transmission that's
+        // on the band when the app opens. (One that comes on while the app is open
+        // gets its snap the next time the app opens; it still shows and locks.)
+        startState.snapPoints = [Carrier.position]
+        let now = Date().timeIntervalSince1970
+        for entry in transmissionSchedule where TuningIn.isOnBand(entry, now: now, clock: AsunderClock()) {
+            startState.snapPoints.append(TuningIn.position(of: entry))
+        }
         physics = startState
         self.haptics = haptics
         self.audio = audio
@@ -45,6 +54,19 @@ final class DialModel {
     var needle: BandPosition { physics.needleBand }
     /// How far the wheel itself has turned, in detents, unwrapped. Drives the drawing.
     var wheelDetents: Double { physics.position / Tuning.detentSpacing }
+
+    /// Where the joystick is, left to right: -1 (hard left) to 1 (hard right),
+    /// 0 in the middle. The joystick writes it; the dial reads it every frame
+    /// and fine-tunes by it (AsunderCore/Joystick.swift).
+    @ObservationIgnored var stickAcross: Double = 0 {
+        didSet {
+            // The moment the stick is pushed past its dead zone, start stepping,
+            // exactly as a finger landing on the wheel does.
+            if Stick.tuneSpeed(stickAcross) != 0 { ticker.start() }
+        }
+    }
+    /// True while the joystick is the thing holding the wheel (see frame).
+    @ObservationIgnored private var stickHolding = false
 
     // MARK: What the touch handling calls
 
@@ -67,6 +89,23 @@ final class DialModel {
     // MARK: Every frame
 
     private func frame(_ dt: Double) {
+        // THE JOYSTICK: fine tuning. A sideways push is treated as a slow, steady
+        // finger on the wheel, so everything else (the ticks, the sound, dropping
+        // into a notch or onto a transmission when you let go) works the same as
+        // turning the wheel by hand. How slow is BenchTuning.stickNotchesPerSecond.
+        let stickSpeed = Stick.tuneSpeed(stickAcross)  // notches per second
+        if stickSpeed != 0 {
+            if !stickHolding {
+                stickHolding = true
+                physics.grab()
+                audio.turnOn()  // does nothing if it's already playing
+            }
+            physics.drag(by: stickSpeed * min(dt, Tuning.maxFrameStep) * Tuning.detentSpacing)
+        } else if stickHolding {
+            stickHolding = false
+            physics.release()
+        }
+
         physics.step(dt)
 
         // The sound follows the wheel itself, not the lagging needle: the
@@ -83,6 +122,15 @@ final class DialModel {
             haptics.lock()
         }
 
+        // The same pulse for arriving on a transmission. (Far from all of them,
+        // or none on the band, it's fed a distance far bigger than any lock.)
+        let now = Date().timeIntervalSince1970
+        let signalAway = TuningIn.nearest(dial: physics.band, now: now, clock: clock)
+            .map { TuningIn.detentsAway(transmissionSchedule[$0], dial: physics.band) } ?? 1e6
+        if signalLock.update(detentsAway: signalAway) {
+            haptics.lock()
+        }
+
         // A tick for every notch passed, except the Carrier's own notch, which
         // gets the lock pulse instead. (A notch "starts" half a detent before
         // its center, which is when its tick would play.)
@@ -90,10 +138,11 @@ final class DialModel {
         if detent != lastDetent {
             lastDetent = detent
             let onCarrierNotch = carrierOnAir && abs(away) <= 0.5
-            if !onCarrierNotch { playTick() }
+            let onSignalNotch = abs(signalAway) <= 0.5
+            if !onCarrierNotch && !onSignalNotch { playTick() }
         }
 
-        if physics.isAtRest { ticker.stop() }
+        if physics.isAtRest && !stickHolding { ticker.stop() }
     }
 
     private func playTick() {

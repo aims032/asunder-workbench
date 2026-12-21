@@ -1,9 +1,12 @@
 import SwiftUI
 import AsunderCore
 
-/// Phase 1 bench, placeholder layout: the clock up top, the readout and scale
-/// in the middle, the wheel at the bottom. Plain drawings only: the real look
-/// is Evan's artwork in Phase 4, and how much room the dial gets is OPEN.
+/// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
+/// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
+/// the clock line, the analyzer with its three keys, the scope with its four
+/// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
+/// the joystick, then the printed scale and the wheel under the thumb.
+/// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
     @Environment(\.scenePhase) private var scenePhase
@@ -12,40 +15,67 @@ struct ContentView: View {
 
     private var dial: DialModel { bench.dial }
 
+    /// How big the joystick is, in screen points (68 in the wireframe).
+    private static let joystickSize: CGFloat = 68
+
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        VStack(spacing: 0) {
+            clockLine
+                .padding(.top, 12)
 
-            VStack(spacing: 0) {
-                clockLine
-                    .padding(.top, 12)
+            // The wireframe gives the scope about two thirds of the analyzer's height.
+            GeometryReader { geo in
+                let gaps: CGFloat = 10 + 12 + 8
+                let room = max(0, geo.size.height - gaps)
+                VStack(spacing: 0) {
+                    AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
+                                  mark: bench.mark, haptics: bench.haptics)
+                        .frame(height: room * 3 / 5)
+                        .padding(.top, 10)
+                        .padding(.bottom, 12)
+                    ScopePanel(model: bench.scope, clarity: bench.clarity, haptics: bench.haptics)
+                        .frame(height: room * 2 / 5)
+                        .padding(.bottom, 8)
+                }
+                .padding(.horizontal, 10)
+            }
 
-                Spacer()
-
+            HStack(spacing: 12) {
                 // The readout follows the needle, so it lags the hand slightly too.
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(display.label(at: dial.needle))
-                        .font(.system(size: 64, weight: .light, design: .monospaced))
+                        .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
                         .monospacedDigit()
                     Text(display.unit(at: dial.needle))
                         .font(.system(size: 20, weight: .light, design: .monospaced))
                 }
                 .foregroundStyle(Color(white: 0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
 
-                BandScaleView(needle: dial.needle, display: display)
-                    .frame(height: 44)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
+                LockLamp(status: bench.tuneIn.status)
 
-                Spacer()
-
-                // To try another dial form, swap EdgeWheelForm() for it here.
-                DialView(model: dial, form: EdgeWheelForm())
-                    .frame(height: 80)
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 28)
+                Joystick(size: Self.joystickSize) { across, up in
+                    dial.stickAcross = across
+                    bench.clarity.stickUp = up
+                }
             }
+            .padding(.horizontal, 20)
+
+            BandScaleView(needle: dial.needle, display: display)
+                .frame(height: 44)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+            // To try another dial form, swap EdgeWheelForm() for it here.
+            DialView(model: dial, form: EdgeWheelForm())
+                .frame(height: 72)
+                .padding(.horizontal, 28)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
         }
+        .background(Color.black)
         // The radio turns on when the app opens, and comes back on if something
         // (a call, another app's audio) stopped it while the app was away.
         // If it was turned off on purpose, it stays off until the dial is touched.
@@ -61,12 +91,8 @@ struct ContentView: View {
             let rule = clock.rule(at: now)
             let weekday = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][clock.dayOfWeek(at: now)]
             Text("DAY \(clock.dayIndex(at: now)) · \(weekday) · \(rule.rawValue) · \(rule.isStill ? "STILL" : "MOVING")")
-                .font(.system(.caption, design: .monospaced))
+                .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(.gray)
         }
     }
-}
-
-#Preview {
-    ContentView(bench: Bench())
 }

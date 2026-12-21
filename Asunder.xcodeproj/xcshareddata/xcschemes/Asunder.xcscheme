@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A50000000000000000000301"
+               BlueprintIdentifier = "853C7A9C10B005D7C6ADFCAA"
                BuildableName = "Asunder.app"
                BlueprintName = "Asunder"
                ReferencedContainer = "container:Asunder.xcodeproj">
@@ -54,7 +54,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A50000000000000000000301"
+            BlueprintIdentifier = "853C7A9C10B005D7C6ADFCAA"
             BuildableName = "Asunder.app"
             BlueprintName = "Asunder"
             ReferencedContainer = "container:Asunder.xcodeproj">
@@ -71,7 +71,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A50000000000000000000301"
+            BlueprintIdentifier = "853C7A9C10B005D7C6ADFCAA"
             BuildableName = "Asunder.app"
             BlueprintName = "Asunder"
             ReferencedContainer = "container:Asunder.xcodeproj">

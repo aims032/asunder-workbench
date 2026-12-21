@@ -4,7 +4,7 @@ Handoff for Claude Code, written Nov 6, 2026 and updated Nov 12, 2026. Put this 
 
 ## What this is
 
-Asunder is a phone app (iPhone and Android; see Stack): a radio receiver that belongs to the story's world. It is the Physicist's workbench: a bench of instruments (a tuning dial, a spectrum analyzer, and an oscilloscope), drawn as real hardware and pointed at a shared band that obeys learnable laws. There are no transmissions at launch, so the app has to work on its own as a toy and a game. Transmissions come later, as in-world events.
+Asunder is a phone app (iPhone now, Android later; see Stack): a radio receiver that belongs to the story's world. It is the Physicist's workbench: a bench of instruments (a tuning dial, a spectrum analyzer, and an oscilloscope), drawn as real hardware and pointed at a shared band that obeys learnable laws. There are no transmissions at launch, so the app has to work on its own as a toy and a game. Transmissions come later, as in-world events.
 
 ## How Evan works (read this first)
 
@@ -18,15 +18,14 @@ Asunder is a phone app (iPhone and Android; see Stack): a radio receiver that be
 
 Status tags in `/docs`: **Confirmed** means Evan decided it. **Proposed** is a recommendation, fine to build but easy to change. **Open** means don't choose.
 
-## Stack (Confirmed Nov 19; supersedes "Swift on iPhone only")
+## Stack (Confirmed Dec 21; supersedes React Native, Nov 19)
 
-**React Native with Expo, in TypeScript: one codebase for iPhone and Android.** Those two are the product. The same code also runs in a web browser, which is a preview only (handy for a quick look, not something to ship). The app is in `AsunderRN/`.
+**Plain Swift and SwiftUI, for iPhone.** Evan owns an iPhone, so that is what gets built and tested now. Android is ported later (Kotlin, or whatever fits then), which is why the core stays pure Swift with no Apple-only imports.
 
-- Expo and third-party libraries are approved (Confirmed Nov 19; supersedes "no third-party dependencies"). The ones in use: Reanimated and Gesture Handler (the dial, running on the screen thread), Skia (drawing), react-native-audio-api and react-native-audio-worklets (the sound, generated sample by sample on the audio thread), and a small native module of our own in `AsunderRN/modules/asunder-haptics` (Core Haptics on iPhone, the vibrator on Android). When you add another, tell Evan what it is for.
-- **The Swift app stays in the repo, untouched**, so the two can be compared side by side: `Asunder/`, `AsunderCore/`, `Asunder.xcodeproj`. Don't edit it as part of React Native work. Whether and when it is retired is not decided.
-- The TypeScript core (`AsunderRN/src/core`) is a file-for-file port of `AsunderCore`. A test (`SwiftParity.test.ts`) checks it against numbers saved from the real Swift code.
-- The feel numbers for the React Native app are in `AsunderRN/src/core/Tuning.ts` (the port of `Tuning.swift`). Where this file says `Tuning.swift`, read `Tuning.ts` for React Native work.
-- These libraries change fast and are newer than what you remember. Check the version in `AsunderRN/package.json` and read the types in `node_modules` or the current docs before using an API.
+- The app is `Asunder/` (SwiftUI screens, AVAudioEngine sound, Core Haptics, a Metal shader for the scope tube), opened through `Asunder.xcodeproj`. The project was made fresh on Dec 21, 2026.
+- The pure logic is the Swift package `AsunderCore/`. It must not import UIKit, SwiftUI or AVFoundation, so it builds and tests on Linux CI and can be carried to Android later.
+- No third-party libraries. If one is ever worth adding, ask Evan first and say what it is for.
+- From Nov 19 to Dec 21 the app was React Native (Expo). It was ported back to Swift and removed on Dec 21; it is still in git history (the last commit with it is `a1cf17a` on `dev`). `AsunderCore/Tests/.../ReactNativeParityTests.swift` checks the Swift port against numbers saved from it.
 - GitHub for source. No server until the first transmission (Phase 8).
 
 ## Look (Confirmed Nov 7, restated Nov 12)
@@ -55,7 +54,9 @@ Build:
 
 **Status (Nov 19):** Phase 1 is built (PR #4, waiting for Evan to hear it on his phone). Phase 2 has started on its own branch (PR #5, stacked on #4) with the wide band only. **Weather features are on hold** until Evan has worked out why things behave the way they do on the spectrum (Instruments §3). Don't place features or pick their behavior before then.
 
-**Status (Nov 20):** Phase 3 has started with the spectrum analyzer (`AsunderRN/src/analyzer`, core in `src/core/Analyzer.ts`): a hybrid digital/analog instrument modeled on the Keysight N9032B, swept from the band (not an FFT of the sound), with a spectrogram, above the dial (Instruments decisions 22–25). Its feel numbers are `AnalyzerTuning` in `Tuning.ts`, kept apart from `Tuning` because the Swift parity test checks `Tuning`'s names against `Tuning.swift`. The scope is next.
+**Status (Nov 20):** Phase 3 has started with the spectrum analyzer (now `Asunder/Analyzer`, core in `AsunderCore/.../Analyzer.swift`): a hybrid digital/analog instrument modeled on the Keysight N9032B, swept from the band (not an FFT of the sound), with a spectrogram, above the dial (Instruments decisions 22–25). Its feel numbers are `AnalyzerTuning` in `Tuning.swift`. The scope is next.
+
+**Status (Dec 21):** the app is plain Swift and SwiftUI for iPhone again, in a fresh Xcode project, and React Native is gone. The Swift app has everything React Native had, plus the bench rebuilt to Evan's wireframe of Dec 20 (the Figma file "Asunder — Workbench Wireframes"): one joystick in place of the two knobs, the analyzer's SPAN / TRACE / MARK keys, the scope's CH 1 / CH 2 / FOCUS / TRIG keys and CLARITY gauge (`Asunder/BenchControls`, feel numbers in `BenchTuning`; details in Instruments §4). Still to do from the wireframe: the DESK page's SPEAKER panel, and the iPad layout.
 
 Out of scope for Phase 1: the analyzer, scope and terminal (Phases 3+), the finished look (Phase 4; Phase 1 screens are plain placeholders, see Look above), transmissions, the Shatter, the server, and login (there is none, Confirmed).
 
@@ -74,15 +75,12 @@ Suggested shape: `BandModel` (positions, wrap, display mapping), `AsunderClock` 
 
 ## Repo layout
 
-Branches (Nov 19): **`main`** is the React Native app, with the Swift code kept beside it for comparison. **`swift`** is the Swift-only app frozen as of Phase 2a (the wide band); don't build on it. New work branches off `main`. The first, unmerged Phase 1 attempt is saved as the tag `archive/phase1-first-attempt`.
+Branches (Dec 21): work branches off **`dev`** and pull requests go into `dev`. **`main`** is the last good version; Evan decides when `dev` comes over. **`swift`** is an old Swift-only snapshot from Nov 19 (Phase 2a); don't build on it. Agents never merge; Evan does.
 
-- `AsunderRN/`: **the React Native app (iPhone, Android, web preview).** Start with `AsunderRN/README.md`, which says how to run it.
-  - `src/core/`: the pure logic (band, clock, dial physics, the sound chain, `Tuning.ts`). It must not import React, React Native or any library, so it tests anywhere. Every file starts with `'worklet';` so it can also run on the audio and screen threads; because of that, a helper function must be written ABOVE the first place it is used.
-  - `src/dial/`, `src/audio/`, `src/haptics/`, `App.tsx`: the app itself. A file ending `.native.ts` is for phones and `.web.ts` is for the browser.
-  - `modules/asunder-haptics/`: our own small native module for haptics (Swift and Kotlin).
-  - `tools/swift-golden/`: the Swift program that writes the numbers `SwiftParity.test.ts` checks against (`npm run golden`).
-  - `ios/` and `android/` are generated by Expo and not kept in git. Never edit them by hand: change `app.json` or a plugin in `plugins/`.
-- `Asunder.xcodeproj` + `Asunder/`: the Swift iPhone app (SwiftUI, audio, haptics), kept for comparison. `Asunder/` is a synced folder, so new files join the target automatically.
-- `AsunderCore/`: a local Swift package with the pure logic (band, clock, dial physics, `Tuning.swift`). It must not import UIKit, SwiftUI or AVFoundation, so it keeps building and testing on Linux CI.
+- `Asunder.xcodeproj`: the Xcode project. Open this. ⌘R runs the app, ⌘U runs the AsunderCore tests.
+- `Asunder/`: the iPhone app (SwiftUI, audio, haptics, screens). It is a synced folder, so a new file put in it joins the app automatically. `Info.plist` holds only the background-audio setting; everything else is generated by Xcode from the build settings.
+  - `Bench.swift` makes every model once; `Screens.swift` switches between the BENCH and DESK pages.
+  - `Dial/`, `Analyzer/`, `Scope/`, `BenchControls/`, `Desk/`, `TuneIn/`, `Audio/`: one folder per part of the bench.
+- `AsunderCore/`: a local Swift package with the pure logic (band, clock, dial physics, analyzer, scope, transmissions, and `Tuning.swift` with every feel number). It must not import UIKit, SwiftUI or AVFoundation, so it keeps building and testing on Linux CI. Tests: `swift test --package-path AsunderCore`.
 - `docs/`: the design docs (source of truth). `materials/`: Evan's poetry and channel maps, reference only.
-- CI (`.github/workflows/ci.yml`) runs the Swift core tests and the React Native type-check and tests on every push, and builds the Swift app on PRs. It does not build the React Native app for a phone yet.
+- CI (`.github/workflows/ci.yml`) runs the AsunderCore tests on every push, and builds the iPhone app for the simulator on pull requests.

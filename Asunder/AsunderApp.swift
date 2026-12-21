@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// App entry point. iOS starts here and shows ContentView.
+/// App entry point. iOS starts here and shows Screens.
 @main
 struct AsunderApp: App {
     /// The bench is made exactly once, here.
@@ -8,7 +8,7 @@ struct AsunderApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(bench: bench)
+            Screens(bench: bench)
         }
     }
 }
