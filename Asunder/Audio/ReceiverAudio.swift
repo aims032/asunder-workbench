@@ -159,7 +159,12 @@ final class ReceiverAudio {
             if let position = dial.withLockIfAvailable({ $0 }) {
                 state.pointee.dial = position
             }
-            let targets = Reception.targets(dial: state.pointee.dial, at: Date(), clock: clock)
+            // Where the dial is and what time it is decide what it should sound like...
+            let now = Date()
+            var targets = Reception.targets(dial: state.pointee.dial, at: now, clock: clock)
+            // ...nudged by any transmission it's close to (the static thins, the EQ opens)...
+            TuningIn.adjust(&targets, dial: state.pointee.dial, now: now.timeIntervalSince1970, clock: clock)
+            // ...and the chain makes this block of sound, gliding toward that.
             state.pointee.chain.render(into: out, count: Int(frameCount), targets: targets)
             return noErr
         }

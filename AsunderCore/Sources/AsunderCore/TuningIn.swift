@@ -214,7 +214,7 @@ public enum TuningIn {
 
     /// A number written with exactly `decimals` digits after the point: 14.2, 7.00.
     /// Built by hand so it reads the same on every platform.
-    static func fixed(_ x: Double, decimals: Int) -> String {
+    public static func fixed(_ x: Double, decimals: Int) -> String {
         let scaled = Int64((x * pow(10, Double(decimals))).rounded())
         guard decimals > 0 else { return String(scaled) }
         var text = String(abs(scaled))

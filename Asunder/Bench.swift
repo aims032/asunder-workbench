@@ -1,13 +1,61 @@
+import AsunderCore
+
 /// Everything on the bench, made once when the app opens and kept for as long
-/// as it runs. Phase 3 adds the analyzer and the scope here.
+/// as it runs. The printer and switchboard live on the second screen (the
+/// desk), but they're made here too so they keep running while you're on the
+/// bench.
 ///
 /// It lives in AsunderApp (not in a view) because SwiftUI can re-create views
 /// whenever it likes, and there must only ever be one radio.
 final class Bench {
-    let audio = ReceiverAudio()
+    let audio: ReceiverAudio
+    /// One haptic engine, shared by everything that taps your finger.
+    let haptics: Haptics
     let dial: DialModel
+    let analyzer: AnalyzerModel
+    let scope: ScopeModel
+    let printer: PrinterModel
+    let switchboard: SwitchboardModel
+    /// The tape of the transmission on the lines (a stand-in until there's a real one).
+    let player: TransmissionPlayer
+    /// Watches the dial for transmissions: notices, lock-on, printing (TuneIn/).
+    let tuneIn: TuneInWatcher
+
+    /// Where the dial sits when the app opens: mid-band.
+    /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
+    static let dialStart = 0.5
 
     init() {
-        dial = DialModel(audio: audio)
+        // Each part is made in a local first, because the later parts need the
+        // earlier ones (and a class can't read its own properties until all are set).
+        let audio = ReceiverAudio()
+        let haptics = Haptics()
+        let dial = DialModel(start: Self.dialStart, haptics: haptics, audio: audio)
+        let analyzer = AnalyzerModel(settings: AnalyzerPanelState().sweepSettings,
+                                     start: BandPosition(Self.dialStart),
+                                     needle: { dial.needle })
+        let printer = PrinterModel()
+        let switchboard = SwitchboardModel()
+        let player = TransmissionPlayer()
+        self.audio = audio
+        self.haptics = haptics
+        self.dial = dial
+        self.analyzer = analyzer
+        self.printer = printer
+        self.switchboard = switchboard
+        self.player = player
+        scope = ScopeModel(switchboard: switchboard, player: player, needle: { dial.needle })
+        tuneIn = TuneInWatcher(dial: dial, printer: printer)
+
+        // The cable between the two screens: whenever the switchboard changes, tell
+        // the analyzer which phone line (if any) is patched into its input jack.
+        switchboard.onChange = { board in
+            analyzer.patchedLine = board.cables[SwitchboardLayout.analyzerJack]
+        }
+        // And the tape: when it starts or jumps, the analyzer's LINE input follows,
+        // so the paper and the analyzer always agree about "now".
+        player.onStartChange = { startedAt in
+            analyzer.lineStartedAt = startedAt
+        }
     }
 }
