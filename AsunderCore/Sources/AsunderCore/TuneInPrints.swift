@@ -38,4 +38,20 @@ public enum TuneInPrints {
         }
         return Printout(id: entry.id, transmission: entry.number, arrivedAtSeconds: now, lines: lines)
     }
+
+    /// The id of a transmission's MARK slip.
+    public static func markId(_ entry: ScheduledTransmission) -> String {
+        "\(entry.id)-mark"
+    }
+
+    /// The slip the analyzer's MARK key prints (Dec 20): the word MARK, where it
+    /// was pinned, and the time (already written out, as on a notice). Pressing
+    /// MARK on the same transmission again is a reprint: back to full ink.
+    /// PLACEHOLDER wording.
+    public static func mark(_ entry: ScheduledTransmission, now: Double, timeText: String) -> Printout {
+        Printout(id: markId(entry), transmission: entry.number, arrivedAtSeconds: now, lines: [
+            PrintoutLine(text: "\(BenchTuning.markWord) \(TuningIn.dialLabel(entry))"),
+            PrintoutLine(text: timeText),
+        ])
+    }
 }

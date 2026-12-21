@@ -43,6 +43,9 @@ final class AnalyzerModel {
     private(set) var readoutMarkerDb: Double = -200
 
     @ObservationIgnored private let needle: () -> BandPosition
+    /// Where the dial's needle is this frame (for drawing things that must
+    /// keep up with it, like the MARK pin).
+    var readoutNeedle: BandPosition { needle() }
     @ObservationIgnored private let clock = AsunderClock()
     @ObservationIgnored private let ticker = FrameTicker()
     @ObservationIgnored private var clearRequested = false

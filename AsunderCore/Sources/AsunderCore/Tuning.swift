@@ -820,6 +820,23 @@ public enum ScopeTuning {
     /// and XY.
     public static let keepPictureMode: Bool = true
 
+    /// WHICH WAY THE SCOPE DRAWS EACH PHONE LINE (Dec 20: the MODE switch left
+    /// the panel, so the scope picks by the line patched into it).
+    ///   .waveform  the sound on the line as a wave
+    ///   .xy        the stereo sound drawing a figure
+    ///   .picture   the line's picture (TV tube, or a line drawing for vector art)
+    /// A line left out, or nothing patched in, draws as a waveform.
+    /// PLACEHOLDER: which line shows which is Evan's to set. The mix below is
+    /// only there so all three ways can still be seen.
+    public static let lineModes: [String: ScopeDrawMode] = [
+        "line-1": .waveform,
+        "line-2": .picture,
+        "line-3": .waveform,
+        "line-4": .picture,
+        "line-5": .xy,
+        "line-6": .picture,
+    ]
+
     /// The values Time/div clicks through, in seconds per square, shortest
     /// first. The 1-2-5 pattern is what real scopes use. Add or remove values
     /// to change how far the knob zooms.
@@ -863,4 +880,67 @@ public enum ScopeTuning {
 
     /// How long she takes to let go, in seconds.
     public static let overrideOutSeconds: Double = 0.6
+}
+
+// MARK: - The bench's joystick, MARK key and CLARITY gauge
+
+/// THE JOYSTICK, THE MARK KEY AND THE CLARITY GAUGE (wireframe of Dec 20):
+/// one joystick took the place of the two round knobs.
+///   - Left/right fine-tunes the dial, slowly (Joystick.swift).
+///   - Up/down builds CLARITY while you hold on a transmission (Clarity.swift).
+///
+/// EVERY NUMBER HERE IS A PLACEHOLDER for Evan to set by feel.
+public enum BenchTuning {
+    // MARK: The joystick
+
+    /// How far the stick has to leave the middle before it does anything, as a
+    /// share of its full travel (0 to 1). Bigger = a lazier middle, harder to
+    /// nudge by accident.
+    public static let stickDeadZone: Double = 0.15
+
+    /// How the push grows from the dead zone out to the edge. 1 = even all the
+    /// way. 2 = very gentle near the middle and quick only at the edge.
+    public static let stickCurve: Double = 2
+
+    /// How fast a full sideways push tunes, in notches per second. This is the
+    /// "fine" in fine tuning: smaller = slower and more exact.
+    public static let stickNotchesPerSecond: Double = 1.5
+
+    /// How long the stick takes to spring back to the middle when let go, in seconds.
+    public static let stickReturnSeconds: Double = 0.08
+
+    // MARK: The CLARITY gauge
+
+    /// How long a full push up takes to fill CLARITY from empty, in seconds,
+    /// while the dial is locked on a transmission. Longer = more patience asked.
+    public static let clarityRiseSeconds: Double = 6
+
+    /// How long a full CLARITY takes to drain once you let go (or lose the lock), in seconds.
+    public static let clarityFallSeconds: Double = 3
+
+    /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
+    public static let clarityPullDownSeconds: Double = 1
+
+    /// HER SIDE (the right-hand bar). How long it takes to drain from full to
+    /// empty while CLARITY sits at full, in seconds. It drains in step with
+    /// CLARITY: half the clarity, half the speed. Shorter = looking costs more.
+    public static let costDrainSeconds: Double = 20
+
+    /// How long her side takes to refill from empty once CLARITY is back at
+    /// zero and you have let go of the stick, in seconds. OPEN: whether it
+    /// refills at all is Evan's to decide. Set it to 0 and it never refills.
+    public static let costRefillSeconds: Double = 60
+
+    /// How sharp the scope's beam is with CLARITY at zero, as a share of what
+    /// the FOCUS key is set to (0 to 1). CLARITY takes it the rest of the way.
+    /// Smaller = a blurrier scope until you hold on her.
+    public static let focusWithoutClarity: Double = 0.5
+
+    /// How many times a second the gauge is worked out. More = smoother bars.
+    public static let clarityChecksPerSecond: Double = 20
+
+    // MARK: The MARK key
+
+    /// The word on a MARK slip. PLACEHOLDER: what Bess prints is Evan's to write.
+    public static let markWord = "MARK"
 }

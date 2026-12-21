@@ -1,11 +1,12 @@
 import SwiftUI
 import AsunderCore
 
-/// The bench, placeholder layout: the clock up top, the spectrum analyzer
-/// (Confirmed Nov 20: analyzer on top, dial at the bottom), the scope under
-/// it, then the readout, scale and wheel under the thumb. Plain drawings
-/// only: the real look is Evan's artwork in Phase 4. Where the scope really
-/// goes is still open (Instruments §0).
+/// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
+/// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
+/// the clock line, the analyzer with its three keys, the scope with its four
+/// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp and
+/// the joystick, then the printed scale and the wheel under the thumb.
+/// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
     @Environment(\.scenePhase) private var scenePhase
@@ -14,32 +15,53 @@ struct ContentView: View {
 
     private var dial: DialModel { bench.dial }
 
+    /// How big the joystick is, in screen points (68 in the wireframe).
+    private static let joystickSize: CGFloat = 68
+
     var body: some View {
         VStack(spacing: 0) {
             clockLine
                 .padding(.top, 12)
 
-            // The analyzer and the scope share the space above the dial evenly.
-            AnalyzerPanel(model: bench.analyzer, tuneIn: bench.tuneIn, haptics: bench.haptics)
+            // The wireframe gives the scope about two thirds of the analyzer's height.
+            GeometryReader { geo in
+                let gaps: CGFloat = 10 + 12 + 8
+                let room = max(0, geo.size.height - gaps)
+                VStack(spacing: 0) {
+                    AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
+                                  mark: bench.mark, haptics: bench.haptics)
+                        .frame(height: room * 3 / 5)
+                        .padding(.top, 10)
+                        .padding(.bottom, 12)
+                    ScopePanel(model: bench.scope, clarity: bench.clarity, haptics: bench.haptics)
+                        .frame(height: room * 2 / 5)
+                        .padding(.bottom, 8)
+                }
                 .padding(.horizontal, 10)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
-                .frame(maxHeight: .infinity)
-
-            ScopePanel(model: bench.scope, haptics: bench.haptics)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 12)
-                .frame(maxHeight: .infinity)
-
-            // The readout follows the needle, so it lags the hand slightly too.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(display.label(at: dial.needle))
-                    .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
-                    .monospacedDigit()
-                Text(display.unit(at: dial.needle))
-                    .font(.system(size: 20, weight: .light, design: .monospaced))
             }
-            .foregroundStyle(Color(white: 0.85))
+
+            HStack(spacing: 12) {
+                // The readout follows the needle, so it lags the hand slightly too.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(display.label(at: dial.needle))
+                        .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
+                        .monospacedDigit()
+                    Text(display.unit(at: dial.needle))
+                        .font(.system(size: 20, weight: .light, design: .monospaced))
+                }
+                .foregroundStyle(Color(white: 0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
+
+                LockLamp(status: bench.tuneIn.status)
+
+                Joystick(size: Self.joystickSize) { across, up in
+                    dial.stickAcross = across
+                    bench.clarity.stickUp = up
+                }
+            }
+            .padding(.horizontal, 20)
 
             BandScaleView(needle: dial.needle, display: display)
                 .frame(height: 44)
