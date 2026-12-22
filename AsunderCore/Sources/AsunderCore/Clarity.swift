@@ -16,8 +16,8 @@ import Foundation
 //
 // WHAT BRINGS ENTROPY BACK DOWN (Evan, Dec 21): not observing. Three ways.
 //   1. LOOK ELSEWHERE. Tune well away from every transmission
-//      (BenchTuning.entropyAwayNotches) and it falls slowly. Lingering nearby
-//      doesn't count.
+//      (BenchTuning.entropyAwayNotches), or leave the bench for the DESK page,
+//      and it falls slowly. Lingering nearby on the bench doesn't count.
 //   2. TIME AWAY. Close the app (or leave it in the background) and the time
 //      you were gone gives relief: seconds do almost nothing, an hour clears
 //      it. It's the time away that counts, not the reopening, and coming
@@ -93,7 +93,8 @@ public struct ClarityState: Equatable {
     ///  - `rawUp`: where the stick is up and down. 1 = all the way up, -1 = all the way down.
     ///  - `locked`: whether the dial is locked on a transmission.
     ///  - `notchesFromSignal`: how far the dial is from the nearest transmission,
-    ///    either way (a huge number if there is none). For rule 1, looking elsewhere.
+    ///    either way (a huge number if there is none, or while the bench isn't
+    ///    on screen). For rule 1, looking elsewhere.
     ///  - `day`: the band's day number right now. For rule 3, the day turning.
     public func stepped(by dt: Double, rawUp: Double, locked: Bool,
                         notchesFromSignal: Double = 0, day: Int? = nil) -> ClarityState {

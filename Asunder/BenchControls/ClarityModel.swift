@@ -19,6 +19,10 @@ final class ClarityModel {
     private(set) var state: ClarityState
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
+    /// Whether the bench (and so the scope) is the page on screen. Screens.swift
+    /// writes it. On the DESK page you aren't looking at the scope, so that
+    /// counts as looking elsewhere and ENTROPY can fall.
+    @ObservationIgnored var benchOnScreen = true
 
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private var last = Date()
@@ -72,7 +76,8 @@ final class ClarityModel {
         let after = dt > BenchTuning.entropyGapSeconds
             ? before.returned(after: dt, day: day)
             : before.stepped(by: dt, rawUp: stickUp, locked: locked,
-                             notchesFromSignal: tuneIn.status.detentsAway, day: day)
+                             notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
+                             day: day)
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
             || abs(after.entropy - before.entropy) > Self.smallestChange
             || after.quickReturns != before.quickReturns

@@ -1000,16 +1000,20 @@ public enum BenchTuning {
     /// How long ENTROPY takes to climb from empty to its peak while CLARITY
     /// sits at full, in seconds. It climbs in step with CLARITY: half the
     /// clarity, half the speed. Shorter = observing costs more.
-    public static let entropyRiseSeconds: Double = 20
+    /// 90 leaves a minute and a half at full clarity to take in what's there
+    /// (it was 20, which Evan found crept up too fast).
+    public static let entropyRiseSeconds: Double = 90
 
     /// LOOKING ELSEWHERE. How far the dial has to be from every transmission
-    /// before ENTROPY starts to fall, in notches. 40 is about 4.7 MHz.
+    /// before ENTROPY starts to fall, in notches. 10 is about 1.2 MHz.
     /// Bigger = you really have to go somewhere else; lingering nearby doesn't count.
-    public static let entropyAwayNotches: Double = 40
+    /// (Being on the DESK page counts as looking elsewhere wherever the dial is.)
+    public static let entropyAwayNotches: Double = 10
 
     /// How long a full ENTROPY takes to fall to nothing while you look
-    /// elsewhere, in seconds. It's meant to be slow. 0 = looking elsewhere never helps.
-    public static let entropyLookAwaySeconds: Double = 180
+    /// elsewhere, in seconds. 60 is slow but you can see it move.
+    /// 0 = looking elsewhere never helps.
+    public static let entropyLookAwaySeconds: Double = 60
 
     /// TIME AWAY. How long the app has to be closed to clear a full ENTROPY, in
     /// seconds. Relief grows evenly up to this: at 3600 (an hour), ten seconds
