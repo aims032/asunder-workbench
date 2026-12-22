@@ -66,7 +66,7 @@ struct ScopePanel: View {
                         // The lock pulse when it catches the signal, a soft tick when it doesn't.
                         if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
                     }
-                    ScopeKey(name: "TRIG", value: triggerValue, lamp: triggerLamp) {
+                    ScopeKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
                         haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
                     }
                 }
