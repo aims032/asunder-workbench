@@ -121,6 +121,29 @@ final class ReceiverAudio {
         }
     }
 
+    // MARK: The tape deck (Recorder/TapeDeckModel.swift)
+
+    /// Whether a recording is playing, so the radio's own sound is turned down to nothing.
+    private var tapeIsPlaying = false {
+        didSet { if source != nil { engine.mainMixerNode.outputVolume = tapeIsPlaying ? 0 : 1 } }
+    }
+
+    /// A recording is about to play. Gets the speaker (the radio may be muted or
+    /// off, and so not holding it) and hushes the static.
+    func tapeWillPlay() throws {
+        try configureSession()
+        tapeIsPlaying = true
+    }
+
+    /// The recording stopped. The static comes back if the radio was on;
+    /// otherwise the speaker is handed back.
+    func tapeDidStop() {
+        tapeIsPlaying = false
+        if !engine.isRunning {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
     // MARK: Setup
 
     private func configureSession() throws {
@@ -159,6 +182,7 @@ final class ReceiverAudio {
         // The main mixer connects itself to the speaker in the phone's own format.
         engine.connect(node, to: engine.mainMixerNode, format: mono)
         source = node
+        engine.mainMixerNode.outputVolume = tapeIsPlaying ? 0 : 1
     }
 
     /// The code the audio thread runs every buffer (a few hundred times a second).

@@ -28,8 +28,12 @@ final class Bench {
     let mark: MarkModel
     /// The switch beside the joystick: which instrument the stick works.
     let stickSwitch = StickSwitchModel()
-    /// The scope's TRIG key: plays what FOCUS is holding.
+    /// The scope's TRIG/REC key: plays what FOCUS is holding.
     let trigger: TriggerModel
+    /// The same key's REC side, and everything it has caught (Recorder/).
+    let recorder: RecorderModel
+    /// Plays the recordings, on the desk.
+    let tapeDeck: TapeDeckModel
 
     /// Where the dial sits when the app opens: mid-band.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
@@ -59,7 +63,11 @@ final class Bench {
         self.tuneIn = tuneIn
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
-        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
+        let recorder = RecorderModel(clarity: clarity, haptics: haptics, needle: { dial.needle })
+        self.recorder = recorder
+        tapeDeck = TapeDeckModel(recorder: recorder, printer: printer, audio: audio)
+        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer,
+                               recorder: recorder)
         let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
         self.mark = mark
         // The dial taps your hand when it passes over a marker, so it's told

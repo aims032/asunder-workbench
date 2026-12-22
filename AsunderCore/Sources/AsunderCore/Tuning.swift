@@ -1130,3 +1130,84 @@ public enum BenchTuning {
     /// (A transmission's own pulse is the full, distinct one.) 0 = no cue.
     public static let markCueStrength: Double = 0.6
 }
+
+/// The recorder: the REC side of the TRIG/REC key, and the tape deck on the
+/// desk. Everything here is a placeholder for Evan to set. The rules are in
+/// Recorder.swift, HiddenDetail.swift and TapeSound.swift.
+public enum RecTuning {
+    // MARK: Waiting for something
+
+    /// How often each transmission makes a clean pass that REC can catch, in
+    /// seconds. 120 (two minutes) is short so it can be tried out.
+    /// Bigger = a real wait: 86_400 is once a day at the same time.
+    /// THIS ONE IS SHARED: every phone needs the same number, or they disagree
+    /// about when she comes through.
+    public static let secondsBetweenPasses: Double = 120
+
+    /// How close to a transmission the recorder has to be armed to catch it, in
+    /// notches. 1 is about 0.12 MHz. Bigger = more forgiving.
+    public static let reachNotches: Double = 1
+
+    /// How much ENTROPY one recording adds, 0 to 1, whether or not anyone
+    /// listens back. 0.1 is a light touch: about 9 seconds of watching at full
+    /// CLARITY. 0 = recording is free. Playing it back adds nothing.
+    public static let entropyPerRecording: Double = 0.1
+
+    /// How many times a second the recorder is checked while the app is open.
+    public static let checksPerSecond: Double = 2
+
+    /// The word in front of the frequency on the notification. PLACEHOLDER: Evan's to write.
+    public static let pingWord = "SIGNAL"
+
+    // MARK: The tape deck
+
+    /// The speeds the SPEED key steps through. 1 = as recorded; each one after
+    /// is an octave lower and twice as long.
+    public static let speeds: [Double] = [1, 0.5, 0.25, 0.125]
+
+    /// How much of the tape the deck's screen shows at full speed, in seconds.
+    /// It zooms in with the speed: an eighth of the speed shows an eighth of this.
+    public static let screenSeconds: Double = 2
+
+    /// How tall the wave is on the deck's screen. 1 = the loudest sound there
+    /// could be just touches the edges; bigger = taller, and loud parts clip.
+    public static let screenGain: Double = 2.5
+
+    /// How loud playback is. The stand-in voices are recorded quietly, so this is over 1.
+    public static let playbackLevel: Double = 1.4
+
+    /// How much static is on a recording, set as how clearly it was received,
+    /// 0 to 1. 1 = none. Lower = more hiss to hear through.
+    public static let tapeClarity: Double = 0.95
+
+    /// How many samples a second a recording is made of. Higher = more top end
+    /// and longer to get ready. It has to be over twice pipHz.
+    public static let tapeRate: Double = 16_000
+
+    // MARK: The hidden detail
+
+    /// How high the pips are, in Hz. At an eighth of the speed 4,000 is
+    /// heard as 500. Well above the voice, so slowing down pulls the two apart.
+    public static let pipHz: Double = 4_000
+
+    /// How long one pip lasts, in seconds, and the gap before the next one.
+    /// Shorter = the tape has to be slowed further before you can count them.
+    public static let pipSeconds: Double = 0.014
+    public static let pipGapSeconds: Double = 0.014
+
+    /// The extra gap between one group of pips and the next, in seconds.
+    public static let pipGroupGapSeconds: Double = 0.03
+
+    /// How loud a pip is, where 1 is the loudest a sound gets. Smaller = harder
+    /// to pick out of the voice, by ear and by eye.
+    public static let pipLevel: Double = 0.15
+
+    /// The FLAG key only counts at this speed or slower, so you have to have
+    /// slowed the tape down to find the detail. 1 = any speed.
+    public static let flagFromSpeed: Double = 0.25
+
+    /// How far off the detail the tape can be when you press FLAG, in seconds of
+    /// tape. Bigger = more forgiving. (At an eighth of the speed, 0.1 of tape is
+    /// nearly a second of listening.)
+    public static let flagSlackSeconds: Double = 0.1
+}

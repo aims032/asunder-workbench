@@ -79,6 +79,16 @@ final class ClarityModel {
         return state.held
     }
 
+    /// Something other than the gauge observed a transmission: the recorder
+    /// caught it (Recorder/RecorderModel.swift). Raises its ENTROPY by `rise`,
+    /// and disturbs the others.
+    func disturb(_ transmissionId: String, by rise: Double) {
+        check()  // first bring everything up to now, so time away is taken off before this goes on
+        exact = exact.disturbed(transmissionId, by: rise)
+        state = exact.gauge
+        save()
+    }
+
     private func check() {
         let now = Date()
         let dt = now.timeIntervalSince(last)
@@ -133,8 +143,9 @@ struct ClarityStorage {
     }
 }
 
-/// THE TRIG KEY (Evan's bench flow, Dec 21): plays the transmission FOCUS is
-/// holding. What a press does is decided in AsunderCore/Trigger.swift.
+/// THE TRIG/REC KEY. TRIG (Evan's bench flow, Dec 21): plays the transmission
+/// FOCUS is holding. REC (Evan, Dec 22): the rest of the time, it arms the
+/// recorder on the dial's frequency. What a press does is decided in AsunderCore/Trigger.swift.
 ///
 /// There's no sound yet (nothing's recorded). Playing starts the tape: Bess
 /// types the words out line by line (locking on only printed the frequency), and whatever is patched into a phone line
@@ -144,21 +155,25 @@ final class TriggerModel {
     private let clarity: ClarityModel
     private let player: TransmissionPlayer
     private let printer: PrinterModel
+    private let recorder: RecorderModel
     /// Runs only while something plays.
     private var timer: Timer?
 
-    init(tuneIn: TuneInWatcher, clarity: ClarityModel, player: TransmissionPlayer, printer: PrinterModel) {
+    init(tuneIn: TuneInWatcher, clarity: ClarityModel, player: TransmissionPlayer, printer: PrinterModel,
+         recorder: RecorderModel) {
         self.tuneIn = tuneIn
         self.clarity = clarity
         self.player = player
         self.printer = printer
+        self.recorder = recorder
     }
 
     deinit { timer?.invalidate() }
 
     /// What a press would do right now.
     var action: Trigger.Action {
-        Trigger.action(held: clarity.state.held, found: tuneIn.status.nearestId, playing: player.slip?.id)
+        Trigger.action(held: clarity.state.held, found: tuneIn.status.nearestId, playing: player.slip?.id,
+                       armed: recorder.isArmed)
     }
 
     /// The key was pressed. Gives back what it did.
@@ -177,7 +192,8 @@ final class TriggerModel {
             keepWhatPrinted()
             player.stop()
             timer?.invalidate()
-        case .nothing: break
+        case .arm, .disarm:
+            recorder.press()
         }
         return action
     }

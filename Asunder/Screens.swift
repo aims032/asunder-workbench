@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The app's two screens: the bench (dial, analyzer, scope) and the desk
-/// (switchboard, printer), with the placeholder page switch on top.
+/// (switchboard, printer, tape deck), with the placeholder page switch on top.
 ///
 /// Both screens stay built the whole time; the one you're not on is only
 /// hidden. That way the analyzer keeps its picture and the switchboard keeps
@@ -26,6 +26,11 @@ struct Screens: View {
         // counts as not looking at the scope (ENTROPY falls).
         .onChange(of: page, initial: true) { _, page in
             bench.clarity.benchOnScreen = page == .bench
+            bench.tapeDeck.deskOnScreen = page == .desk
+        }
+        // Tapping the recorder's notification opens the desk, where the recording is.
+        .onChange(of: bench.recorder.pinger.taps, initial: true) { _, taps in
+            if taps > 0 { page = .desk }
         }
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)

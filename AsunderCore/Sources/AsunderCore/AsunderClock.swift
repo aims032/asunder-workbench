@@ -42,6 +42,11 @@ public struct AsunderClock {
         Int((secondsSinceFirstTurn(date) / Self.secondsPerDay).rounded(.down))
     }
 
+    /// The moment an Asunder day begins, in Unix seconds.
+    public func startOfDay(_ day: Int) -> Double {
+        epoch.timeIntervalSince1970 + dayTurnHourUTC * 3_600 + Double(day) * Self.secondsPerDay
+    }
+
     /// Day of the week, 0 = Sunday ... 6 = Saturday.
     public func dayOfWeek(at date: Date) -> Int {
         positiveModulo(dayIndex(at: date), 7)

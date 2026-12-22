@@ -34,7 +34,7 @@ struct ContentView: View {
                         .frame(height: room * CGFloat(BenchTuning.analyzerShare))
                         .padding(.top, 10)
                         .padding(.bottom, 12)
-                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger, recorder: bench.recorder,
                                stickSwitch: bench.stickSwitch,
                                haptics: bench.haptics)
                         .frame(height: room * CGFloat(1 - BenchTuning.analyzerShare))

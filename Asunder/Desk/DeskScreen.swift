@@ -6,23 +6,28 @@ import AsunderCore
 /// the look is the 1940s operator's cord board with the printer off to one
 /// side). The board gets DeskTuning.switchboardShare of the width and the
 /// printer the rest; DeskTuning.printerOnRight picks the side.
+/// The tape deck runs along the bottom (Dec 22; its place is a placeholder).
 struct DeskScreen: View {
     let bench: Bench
 
     var body: some View {
-        GeometryReader { geo in
-            let boardWidth = geo.size.width * DeskTuning.switchboardShare
-            HStack(spacing: 0) {
-                if DeskTuning.printerOnRight {
-                    board.frame(width: boardWidth)
-                    divider
-                    printer
-                } else {
-                    printer
-                    divider
-                    board.frame(width: boardWidth)
+        VStack(spacing: 0) {
+            GeometryReader { geo in
+                let boardWidth = geo.size.width * DeskTuning.switchboardShare
+                HStack(spacing: 0) {
+                    if DeskTuning.printerOnRight {
+                        board.frame(width: boardWidth)
+                        divider
+                        printer
+                    } else {
+                        printer
+                        divider
+                        board.frame(width: boardWidth)
+                    }
                 }
             }
+            Rectangle().fill(Color(hex: 0x2a2a2a)).frame(height: 1).padding(.horizontal, 12)
+            TapeDeckPanel(model: bench.tapeDeck, haptics: bench.haptics)
         }
     }
 

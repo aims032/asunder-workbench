@@ -9,7 +9,9 @@ import AsunderCore
 ///   CH 2    the same for her side (channel 2).
 ///   FOCUS   locks onto the signal once it's clear, so CLARITY stays up
 ///           without the joystick (AsunderCore/Clarity.swift).
-///   TRIG    plays what FOCUS is holding; again to stop (Trigger.swift).
+///   TRIG/REC  plays what FOCUS is holding; again to stop. When there's nothing
+///           to play it arms the recorder on the dial's frequency; again to
+///           switch it off (Trigger.swift, Recorder.swift).
 /// Each tap of CH 1 or CH 2 moves it one click and goes round again at the
 /// end (AsunderCore/ScopePanel.swift). The scope picks Waveform, XY or Picture
 /// from the phone line patched into it (ScopeTuning.lineModes). Everything
@@ -26,6 +28,7 @@ struct ScopePanel: View {
     let model: ScopeModel
     let clarity: ClarityModel
     let trigger: TriggerModel
+    let recorder: RecorderModel
     /// The joystick's switch, so FOCUS can say when the stick is on the other instrument.
     let stickSwitch: StickSwitchModel
     let haptics: Haptics
@@ -67,7 +70,8 @@ struct ScopePanel: View {
                         if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
                     }
                     ScopeKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
-                        haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
+                        trigger.press()
+                        haptics.tick(strength: 0.8)
                     }
                 }
                 ClarityGauge(state: clarity.state)
@@ -98,8 +102,8 @@ struct ScopePanel: View {
     private var triggerLamp: ScopeKey.Lamp {
         switch trigger.action {
         case .play: return .ready
-        case .stop: return .on
-        case .nothing: return .off
+        case .stop, .disarm: return .on
+        case .arm: return .off
         }
     }
 
@@ -108,7 +112,9 @@ struct ScopePanel: View {
         switch trigger.action {
         case .play: return "READY"
         case .stop: return "PLAYING"
-        case .nothing: return "---"
+        case .disarm: return recorder.isRecording ? "RECORDING" : "ARMED \(recorder.armedLabel ?? "")"
+        // A recording nobody has played yet is waiting on the desk.
+        case .arm: return recorder.recorder.unplayedCount > 0 ? "TAPE ON DESK" : "ARM REC"
         }
     }
 
@@ -142,8 +148,8 @@ struct ScopePanel: View {
 }
 
 /// One key: its name, and a word or setting under it. FOCUS and TRIG also have
-/// a lamp: dark, lit (ready to press), or lit with an amber edge (doing its job).
-private struct ScopeKey: View {
+/// a lamp (the tape deck on the desk uses these keys too): dark, lit (ready to press), or lit with an amber edge (doing its job).
+struct ScopeKey: View {
     let name: String
     let value: String
     /// nil = this key has no lamp.

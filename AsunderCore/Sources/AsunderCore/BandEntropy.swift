@@ -91,14 +91,8 @@ public struct BandEntropy: Equatable {
 
         // Observing: what the nearest one climbed spills onto the others.
         let rise = next.gauge.entropy - (dayTurned ? 0 : before.entropy)
-        if rise > 0, let nearestId, let here = schedule.first(where: { $0.id == nearestId }) {
-            for other in schedule where other.id != nearestId {
-                let was = next.others[other.id] ?? 0
-                let share = Self.spillShare(storyDaysApart: other.storyDay - here.storyDay)
-                // Never past the ceiling, and never pulled down to it either.
-                let now = max(was, min(BenchTuning.entropySpillCeiling, was + rise * share))
-                if now > 0 { next.others[other.id] = now }
-            }
+        if rise > 0, let nearestId {
+            next.spill(rise, from: nearestId, schedule: schedule)
         }
 
         // RULE 1: not observing anything, so the ones you aren't beside fall.
@@ -106,6 +100,38 @@ public struct BandEntropy: Equatable {
             let fall = ClarityState.share(dt, BenchTuning.entropyLookAwaySeconds)
             next.others = Self.lowered(next.others, by: fall)
         }
+        return next
+    }
+
+    /// A climb of `rise` in one transmission's ENTROPY disturbs all the others.
+    private mutating func spill(_ rise: Double, from id: String, schedule: [ScheduledTransmission]) {
+        guard let here = schedule.first(where: { $0.id == id }) else { return }
+        for other in schedule where other.id != id {
+            let was = entropy(of: other.id)
+            let share = Self.spillShare(storyDaysApart: other.storyDay - here.storyDay)
+            // Never past the ceiling, and never pulled down to it either.
+            setEntropy(max(was, min(BenchTuning.entropySpillCeiling, was + rise * share)), of: other.id)
+        }
+    }
+
+    private mutating func setEntropy(_ level: Double, of id: String) {
+        if id == nearestId {
+            gauge.entropy = level
+        } else {
+            others[id] = level > 0 ? level : nil
+        }
+    }
+
+    /// One transmission observed all at once, by the recorder and not the
+    /// gauge (Recorder.swift): its ENTROPY jumps by `rise`, and the others
+    /// are disturbed the same way as when it's watched on the bench.
+    public func disturbed(_ id: String, by rise: Double,
+                          schedule: [ScheduledTransmission] = transmissionSchedule) -> BandEntropy {
+        guard rise > 0 else { return self }
+        var next = self
+        let was = entropy(of: id)
+        next.setEntropy(ClarityState.unit(was + rise), of: id)
+        next.spill(next.entropy(of: id) - was, from: id, schedule: schedule)
         return next
     }
 
