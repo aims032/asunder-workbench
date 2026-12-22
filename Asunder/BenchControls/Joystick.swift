@@ -58,8 +58,8 @@ struct Joystick: View {
     private static func limit(_ x: Double) -> Double { max(-1, min(1, x)) }
 }
 
-/// Placeholder picture: a dark well with a lighter cap that follows the thumb
-/// exactly, and meets the rim at a full push.
+/// Placeholder picture: a dark well with a lighter head that follows the thumb
+/// exactly. The head's sizes are BenchTuning.stickHeadShare and stickHeadCenterShare.
 struct StickFace: View {
     let across: Double
     let up: Double
@@ -67,16 +67,16 @@ struct StickFace: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size.width
-            // The cap travels as far as the thumb does for a full push...
+            // The head travels as far as the thumb does for a full push.
             let travel = size * CGFloat(BenchTuning.stickFullPushShare)
-            // ...and is just big enough to touch the rim when it gets there.
-            let cap = size - 2 * travel
+            let head = size * CGFloat(BenchTuning.stickHeadShare)
+            let center = head * CGFloat(BenchTuning.stickHeadCenterShare)
             ZStack {
                 Circle().fill(Color(hex: 0x232527))
                 Circle().stroke(Color(hex: 0x5a5e62), lineWidth: 1)
                 Circle().fill(Color(hex: 0x4a4e52))
-                    .frame(width: cap, height: cap)
-                    .overlay(Circle().fill(Color(hex: 0x8e9499)).frame(width: cap * 0.44, height: cap * 0.44))
+                    .frame(width: head, height: head)
+                    .overlay(Circle().fill(Color(hex: 0x8e9499)).frame(width: center, height: center))
                     .offset(x: across * travel, y: -up * travel)
             }
         }

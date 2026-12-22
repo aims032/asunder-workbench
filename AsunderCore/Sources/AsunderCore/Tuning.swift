@@ -988,9 +988,20 @@ public enum BenchTuning {
     /// How far the thumb moves from where it came down to reach a full push,
     /// as a share of the joystick's size. 0.3 of 112 is about 34 points, so a
     /// full push ends inside the joystick and the thumb doesn't cover the
-    /// scope. The cap is drawn to meet the rim exactly there. Smaller = a
-    /// shorter throw. Keep it under 0.5.
+    /// scope. Smaller = a shorter throw. Keep it under 0.5.
     public static let stickFullPushShare: Double = 0.3
+
+    /// How wide the joystick's head (the darker disc that moves) is, as a
+    /// share of the joystick's size. 0.56 of 112 is about 63 points (it was
+    /// 0.4, which Evan found read as a small dot on a screen, not a stick).
+    /// Bigger = a chunkier head. Past about 0.4 it leans out over the rim at
+    /// a full push, the way a real stick's head does.
+    public static let stickHeadShare: Double = 0.56
+
+    /// How wide the lighter circle in the middle of the head is, as a share
+    /// of the head. 0.55 leaves a clear darker band around it. Bigger = more
+    /// light circle, thinner band.
+    public static let stickHeadCenterShare: Double = 0.55
 
     /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
     /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
