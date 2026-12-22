@@ -16,7 +16,14 @@ import AsunderCore
 /// the time away out on the way back in.
 @Observable
 final class ClarityModel {
+    /// What the gauge shows. The screen watches this, so it's only changed
+    /// when a bar has moved enough to see (see `check`).
     private(set) var state: ClarityState
+    /// The exact numbers, moved on at every check. Kept apart from `state`
+    /// because a slow bar moves less per check than the eye can see: if those
+    /// tiny steps were thrown away instead of added up here, a slow bar would
+    /// never move at all. (That was a bug: ENTROPY couldn't fall.)
+    @ObservationIgnored private var exact: ClarityState
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
     /// Whether the bench (and so the scope) is the page on screen. Screens.swift
@@ -42,8 +49,10 @@ final class ClarityModel {
         self.storage = storage
         // Pick up where it was left, less the relief for the time the app was closed.
         let now = Date()
-        state = ClarityState.fromText(storage.load(), now: now.timeIntervalSince1970,
-                                      day: AsunderClock().dayIndex(at: now))
+        let opening = ClarityState.fromText(storage.load(), now: now.timeIntervalSince1970,
+                                            day: AsunderClock().dayIndex(at: now))
+        state = opening
+        exact = opening
         let timer = Timer(timeInterval: 1 / BenchTuning.clarityChecksPerSecond, repeats: true) { [weak self] _ in
             self?.check()
         }
@@ -61,7 +70,8 @@ final class ClarityModel {
     /// The FOCUS key was pressed. Gives back true if it's holding afterwards.
     @discardableResult
     func pressFocus() -> Bool {
-        state = state.pressingFocus(locked: locked)
+        exact = exact.pressingFocus(locked: locked)
+        state = exact
         return state.held
     }
 
@@ -69,15 +79,18 @@ final class ClarityModel {
         let now = Date()
         let dt = now.timeIntervalSince(last)
         last = now
-        let before = state
         let day = clock.dayIndex(at: now)
         // A long gap since the last check means the app was in the background:
         // that's time away, not time on the bench.
         let after = dt > BenchTuning.entropyGapSeconds
-            ? before.returned(after: dt, day: day)
-            : before.stepped(by: dt, rawUp: stickUp, locked: locked,
+            ? exact.returned(after: dt, day: day)
+            : exact.stepped(by: dt, rawUp: stickUp, locked: locked,
                              notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
                              day: day)
+        exact = after
+
+        // Show it only if it's moved enough to see since what's on screen now.
+        let before = state
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
             || abs(after.entropy - before.entropy) > Self.smallestChange
             || after.quickReturns != before.quickReturns
@@ -96,7 +109,7 @@ final class ClarityModel {
     /// the app was away. (Also called when the app leaves the screen.)
     func save() {
         lastSave = Date()
-        storage.save(state.toText(now: lastSave.timeIntervalSince1970))
+        storage.save(exact.toText(now: lastSave.timeIntervalSince1970))
     }
 }
 
