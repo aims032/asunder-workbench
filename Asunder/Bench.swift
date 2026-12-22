@@ -59,6 +59,10 @@ final class Bench {
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
         let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
         self.mark = mark
+        // The dial taps your hand when it passes over a marker, so it's told
+        // the markers now and again whenever MARK changes them.
+        dial.marks = mark.marks
+        mark.onChange = { marks in dial.marks = marks }
         // The scope watches MARK and CLARITY too, for the closer view.
         scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,
                            needle: { dial.needle })

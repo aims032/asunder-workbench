@@ -10,9 +10,8 @@ import Foundation
 //   - A marker dropped while locked on a transmission also remembers which
 //     transmission it was (that's what opens the scope's closer view).
 //
-// PLACEHOLDERS, Evan's to decide: how many markers you can keep
-// (BenchTuning.markLimit), and what happens when you drop one more than that
-// (for now the oldest is taken off to make room).
+// There's no limit: keep as many as you wish (Evan, Dec 21). Each one also
+// remembers when it was dropped, so the markers can be read back as a log.
 //
 // No drawing and no files here: just the list and its rules. The app saves
 // the text from `toText()` and draws the markers (MarkModel, BandScaleView).
@@ -24,10 +23,13 @@ public struct BandMark: Codable, Equatable {
     /// The schedule id of the transmission it was dropped on, or nil if it was
     /// dropped on a bare frequency.
     public var transmissionId: String?
+    /// When it was dropped, in Unix seconds. (nil for one saved before this was kept.)
+    public var droppedAtSeconds: Double?
 
-    public init(position: Double, transmissionId: String? = nil) {
+    public init(position: Double, transmissionId: String? = nil, droppedAtSeconds: Double? = nil) {
         self.position = position
         self.transmissionId = transmissionId
+        self.droppedAtSeconds = droppedAtSeconds
     }
 
     /// The same place, as a band position.
@@ -65,21 +67,31 @@ public struct BandMarks: Codable, Equatable {
     /// The MARK key was pressed with the dial at `dial`. If the dial is on a
     /// marker, that one comes off. Otherwise a new one goes down, at `position`
     /// (normally the dial; a locked transmission's own frequency when there is
-    /// one, so the marker lands dead on it). `added` says which happened.
+    /// one, so the marker lands dead on it). `now` is the time, in Unix seconds.
+    /// `added` says which happened.
     public func pressing(dial: BandPosition, position: BandPosition,
-                         transmissionId: String?) -> (marks: BandMarks, added: Bool) {
+                         transmissionId: String?, now: Double) -> (marks: BandMarks, added: Bool) {
         var next = self
         if let here = index(under: dial) {
             next.marks.remove(at: here)
             return (next, false)
         }
-        next.marks.append(BandMark(position: position.value, transmissionId: transmissionId))
-        // Full? The oldest ones make room. (Placeholder rule.)
-        let limit = max(1, BenchTuning.markLimit)
-        if next.marks.count > limit {
-            next.marks.removeFirst(next.marks.count - limit)
-        }
+        next.marks.append(BandMark(position: position.value, transmissionId: transmissionId,
+                                   droppedAtSeconds: now))
         return (next, true)
+    }
+
+    /// How far the dial is from the nearest marker, in notches. Positive means
+    /// the marker is above the dial, negative below. With no markers it gives
+    /// back a distance far bigger than any on the band.
+    /// (The dial uses this for the cue it gives when it passes over a marker.)
+    public func notchesToNearest(from dial: BandPosition) -> Double {
+        var nearest = 1e6
+        for mark in marks {
+            let notches = dial.distance(to: mark.bandPosition) / Tuning.detentSpacing
+            if abs(notches) < abs(nearest) { nearest = notches }
+        }
+        return nearest
     }
 
     // MARK: Saving

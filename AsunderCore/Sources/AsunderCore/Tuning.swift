@@ -995,18 +995,18 @@ public enum BenchTuning {
     /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
     public static let clarityPullDownSeconds: Double = 1
 
-    /// HER SIDE (the right-hand bar). How long it takes to drain from full to
+    /// ENTROPY (the right-hand bar). How long it takes to drain from full to
     /// empty while CLARITY sits at full, in seconds. It drains in step with
     /// CLARITY: half the clarity, half the speed. Shorter = looking costs more.
     public static let costDrainSeconds: Double = 20
 
-    /// How long her side takes to refill from empty once CLARITY is back at
+    /// How long ENTROPY takes to refill from empty once CLARITY is back at
     /// zero and you have let go of the stick, in seconds. OPEN: whether it
     /// refills at all is Evan's to decide. Set it to 0 and it never refills.
     public static let costRefillSeconds: Double = 60
 
     /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
-    /// to 1. Higher = hold the stick longer first, and her side drains faster
+    /// to 1. Higher = hold the stick longer first, and ENTROPY drains faster
     /// while it's held. 0.6 is about 4 seconds of holding.
     public static let focusFromClarity: Double = 0.6
 
@@ -1028,13 +1028,14 @@ public enum BenchTuning {
     /// The word on a MARK slip. PLACEHOLDER: what Bess prints is Evan's to write.
     public static let markWord = "MARK"
 
-    /// How many markers MARK can keep on the band at once. Drop one more and
-    /// the oldest comes off. PLACEHOLDER: the number is Evan's to decide.
-    public static let markLimit: Int = 12
-
     /// How close the dial has to be to a marker to count as "on it", in
     /// notches either side. On a marker, MARK takes it off instead of adding one.
     /// 2 is about 0.25 MHz. Bigger = easier to pick a marker back up, but you
     /// can't put two markers closer together than this.
     public static let markReachNotches: Double = 2
+
+    /// How strong the tap in the hand is when the dial passes over one of your
+    /// markers, 0 to 1. It's meant to be subtle: "there's something here".
+    /// (A transmission's own pulse is the full, distinct one.) 0 = no cue.
+    public static let markCueStrength: Double = 0.6
 }

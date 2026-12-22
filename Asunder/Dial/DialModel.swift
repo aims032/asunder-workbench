@@ -24,6 +24,10 @@ final class DialModel {
     @ObservationIgnored private var lock = LockDetector()
     /// The same lock pulse, for arriving on a transmission (TuningIn.swift).
     @ObservationIgnored private var signalLock = LockDetector()
+    /// The MARK key's saved markers (the bench keeps this up to date), and the
+    /// detector for the subtle tap when the dial passes over one.
+    @ObservationIgnored var marks = BandMarks()
+    @ObservationIgnored private var markCue = LockDetector()
 
     /// `start` is where the dial sits when the app opens.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8);
@@ -129,8 +133,16 @@ final class DialModel {
         let now = Date().timeIntervalSince1970
         let signalAway = TuningIn.nearest(dial: physics.band, now: now, clock: clock)
             .map { TuningIn.detentsAway(transmissionSchedule[$0], dial: physics.band) } ?? 1e6
-        if signalLock.update(detentsAway: signalAway) {
+        let arrivedOnSignal = signalLock.update(detentsAway: signalAway)
+        if arrivedOnSignal {
             haptics.lock()
+        }
+
+        // A subtle tap for passing over one of your own markers: "there's
+        // something here". Not when the fuller pulse above just played for the
+        // same spot (a marker dropped on a transmission).
+        if markCue.update(detentsAway: marks.notchesToNearest(from: physics.band)) && !arrivedOnSignal {
+            haptics.tick(strength: Float(BenchTuning.markCueStrength))
         }
 
         // A tick for every notch passed, except the Carrier's own notch, which

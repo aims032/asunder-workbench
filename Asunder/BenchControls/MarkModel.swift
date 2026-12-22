@@ -15,8 +15,9 @@ import AsunderCore
 /// that signal whenever the dial is on it (AsunderCore/CloserView.swift).
 ///
 /// The rules (what a press does, how many are kept) are in
-/// AsunderCore/BandMarks.swift. PLACEHOLDERS, Evan's to decide: how many
-/// markers you can keep (BenchTuning.markLimit) and what the slip says.
+/// AsunderCore/BandMarks.swift. You can keep as many as you like, and the dial
+/// gives a subtle tap when it passes over one (DialModel.swift).
+/// PLACEHOLDER, Evan's to decide: what the slip says.
 @Observable
 final class MarkModel {
     /// Every marker on the band, oldest first. Saved after every press.
@@ -26,6 +27,8 @@ final class MarkModel {
     @ObservationIgnored private let printer: PrinterModel
     @ObservationIgnored private let needle: () -> BandPosition
     @ObservationIgnored private let storage: MarkStorage
+    /// Told the new list after every press (the dial listens, for its cue).
+    @ObservationIgnored var onChange: (BandMarks) -> Void = { _ in }
 
     /// `needle` tells the key where the dial points.
     init(tuneIn: TuneInWatcher, printer: PrinterModel, needle: @escaping () -> BandPosition,
@@ -63,11 +66,13 @@ final class MarkModel {
             ? transmissionSchedule.first(where: { $0.id == status.nearestId }) : nil
         let position = entry.map { TuningIn.position(of: $0) } ?? dial
 
-        let result = marks.pressing(dial: dial, position: position, transmissionId: entry?.id)
+        let now = Date()
+        let result = marks.pressing(dial: dial, position: position, transmissionId: entry?.id,
+                                    now: now.timeIntervalSince1970)
         marks = result.marks
         storage.save(marks.toText())
+        onChange(marks)
         if result.added, let entry {
-            let now = Date()
             printer.receive(TuneInPrints.mark(entry, now: now.timeIntervalSince1970,
                                               timeText: TuneInWatcher.clockText(now)))
         }

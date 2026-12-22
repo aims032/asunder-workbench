@@ -5,21 +5,21 @@ import Foundation
 // Two bars on the scope:
 //   - CLARITY (left): rises while you hold the joystick UP and the dial is
 //     locked on a transmission. The scope's beam sharpens as it rises.
-//   - HER SIDE (right): starts full and drains while CLARITY is up. Looking
-//     closely costs her something.
+//   - ENTROPY (right): starts full and drains while CLARITY is up. (Named by
+//     Evan, Dec 21: it's what they are diving through. It was called HER.)
 // Let go, or lose the lock, and CLARITY drains away. Pull the stick DOWN and
 // it drains faster.
 //
 // THE FOCUS KEY (Evan's bench flow, Dec 21) locks onto the clear signal: once
 // CLARITY is up to BenchTuning.focusFromClarity, press it and CLARITY stays
-// where it is without the stick. Her side keeps draining while it's held.
+// where it is without the stick. ENTROPY keeps draining while it's held.
 // It lets go if you press it again, tune away, pull the stick down, or her
 // side runs out.
 //
 // WHAT'S STILL OPEN (Evan's to decide; each is a placeholder here):
-//   - What happens when her side runs out. For now CLARITY just can't rise
+//   - What happens when ENTROPY runs out. For now CLARITY just can't rise
 //     any more and falls back.
-//   - Whether her side refills. For now it does, slowly, once CLARITY is back
+//   - Whether ENTROPY refills. For now it does, slowly, once CLARITY is back
 //     at zero and the stick is no longer pushed up
 //     (BenchTuning.costRefillSeconds; 0 = never).
 //   - Whether any of this is remembered between sessions. For now it isn't.
@@ -30,7 +30,7 @@ import Foundation
 public struct ClarityState: Equatable {
     /// The left bar.
     public var clarity: Double
-    /// The right bar: what is left on her side.
+    /// The right bar: what is left on ENTROPY.
     public var reserve: Double
 
     /// Whether the FOCUS key is holding the clarity where it is.
@@ -40,7 +40,7 @@ public struct ClarityState: Equatable {
     /// stick and press the key (BenchTuning.focusUntilClarity).
     public var ready = false
 
-    /// The gauge as it is when the app opens: no clarity, her side full.
+    /// The gauge as it is when the app opens: no clarity, ENTROPY full.
     public init(clarity: Double = 0, reserve: Double = 1, held: Bool = false) {
         self.clarity = clarity
         self.reserve = reserve
@@ -94,7 +94,7 @@ public struct ClarityState: Equatable {
         }
         clarity = Self.unit(clarity)
 
-        // Her side drains in step with how much clarity you are holding. It
+        // ENTROPY drains in step with how much clarity you are holding. It
         // refills only once the clarity is all gone AND you have stopped pushing
         // up. (Without that second part, holding up on an empty bar would refill a
         // sliver and spend it straight away, and the gauge would flicker.)

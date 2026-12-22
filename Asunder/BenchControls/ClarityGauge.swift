@@ -3,7 +3,8 @@ import AsunderCore
 
 /// THE CLARITY GAUGE on the scope (wireframe, Dec 20): two upright bars.
 ///   Left  (CLR): rises the longer you hold the joystick up on a transmission.
-///   Right (HER): her side. Starts full and drains while CLARITY is up.
+///   Right (ENT): ENTROPY (Evan, Dec 21; it was labeled HER). Starts full and
+///                drains while CLARITY is up.
 /// What moves them is in AsunderCore/Clarity.swift. PLACEHOLDER LOOK: plain
 /// bars. The gauge's body is fixed artwork (Evan's); the two fills are what
 /// the app draws.
@@ -17,7 +18,7 @@ struct ClarityGauge: View {
                 Spacer()
                 Bar(amount: state.reserve, color: Color(hex: 0x8e9499))
             }
-            Text("CLR · HER")
+            Text("CLR · ENT")
                 .font(.system(size: 8, design: .monospaced))
                 .foregroundStyle(Color(hex: 0x9aa1a6))
         }
@@ -28,7 +29,7 @@ struct ClarityGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Clarity gauge")
         .accessibilityValue("Clarity \(Int((state.clarity * 100).rounded())) percent. "
-                            + "Her side \(Int((state.reserve * 100).rounded())) percent.")
+                            + "Entropy \(Int((state.reserve * 100).rounded())) percent.")
     }
 
     /// One upright bar, filled from the bottom by `amount` (0 to 1).

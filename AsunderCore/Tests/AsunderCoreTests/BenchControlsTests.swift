@@ -265,7 +265,7 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertFalse(run(held, 0.1, up: 0, locked: false).held)           // tuned away
         XCTAssertFalse(run(held, 0.1, up: -1, locked: true).held)           // stick pulled down
         let spent = run(held, BenchTuning.costDrainSeconds * 2, up: 0, locked: true)
-        XCTAssertFalse(spent.held)                                          // her side ran out
+        XCTAssertFalse(spent.held)                                          // ENTROPY ran out
         XCTAssertEqual(spent.clarity, 0)
     }
 
