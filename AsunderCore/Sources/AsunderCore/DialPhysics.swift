@@ -11,7 +11,8 @@ import Foundation
 ///
 /// How it's driven, once per screen frame:
 ///     grab()            finger down: the wheel stops dead under it
-///     drag(by:)         finger moved: the wheel follows it exactly
+///     drag(by:)         finger moved: the wheel follows it exactly, except
+///                       on a signal, which holds on (Tuning.holdNotches)
 ///     release()         finger up: a flick keeps spinning, anything slower stays put
 ///     step(dt)          time passes: coast, slow down, settle into a notch
 public struct DialPhysics {
@@ -33,6 +34,14 @@ public struct DialPhysics {
     private var settleTarget: Double?
     /// Finger movement since the last step, used to measure flick speed.
     private var pendingDrag: Double = 0
+
+    // A signal holding the wheel while the finger is on it.
+    /// The snap point holding it (unwrapped), or nil.
+    private var heldAt: Double?
+    /// How far the finger has pulled away from it so far (band fraction).
+    private var pull: Double = 0
+    /// False just after pulling free, so it isn't grabbed straight back.
+    private var canBeHeld = true
 
     // Watching for the finger to rest, so that lifting it can't move the tuning.
     /// Where the finger last was when we checked it for movement.
@@ -79,12 +88,51 @@ public struct DialPhysics {
         stillFor = 0
         restPlace = nil
         sinceRest = 0
+        // Picked up while sitting on a signal: it holds on from the start.
+        heldAt = snapPoint(near: position, within: 0.01)
+        pull = 0
+        canBeHeld = true
     }
 
-    /// The finger moved the wheel by `delta` (band fraction). Tracks exactly.
+    /// The finger moved by `delta` (band fraction). The wheel tracks it exactly,
+    /// unless a signal has hold of it.
     public mutating func drag(by delta: Double) {
-        position += delta
-        pendingDrag += delta
+        pendingDrag += delta  // the finger's own speed, held or not
+        guard Tuning.holdNotches > 0 else {
+            position += delta
+            return
+        }
+        if heldAt != nil {
+            pullAway(delta)
+        } else if let point = snapPointReached(by: delta) {
+            let past = position + delta - point  // how far beyond it this move went
+            position = point
+            heldAt = point
+            pull = 0
+            // Stopping short of it isn't pulling away, only going past is.
+            if past * delta > 0 { pullAway(past) }
+        } else {
+            position += delta
+            if snapPoint(near: position, within: Tuning.holdReach) == nil { canBeHeld = true }
+        }
+    }
+
+    /// The finger moved while a signal has the wheel. It stays put until the
+    /// finger has gone holdNotches, then carries on from there, with no jump.
+    private mutating func pullAway(_ delta: Double) {
+        pull += delta
+        let limit = Tuning.holdNotches * Tuning.detentSpacing
+        guard abs(pull) > limit else { return }
+        position += pull > 0 ? pull - limit : pull + limit
+        heldAt = nil
+        pull = 0
+        canBeHeld = false
+    }
+
+    /// The snap point this move would cross, or come within holdReach of.
+    private func snapPointReached(by delta: Double) -> Double? {
+        if let crossed = snapPointCrossed(moving: delta) { return crossed }
+        return canBeHeld ? snapPoint(near: position + delta, within: Tuning.holdReach) : nil
     }
 
     public mutating func release() {
@@ -98,6 +146,9 @@ public struct DialPhysics {
             velocity = 0
             undoLift()
             beginSettle(towards: nil)
+        } else if heldAt != nil && abs(velocity) < (Tuning.flickSpeed + Tuning.catchSpeed) * Tuning.detentSpacing {
+            // On a signal, and not flicked hard enough to leave it.
+            velocity = 0
         } else {
             // A flick only spins with the speed it has ABOVE flickSpeed. So a swipe
             // just fast enough barely rolls, instead of leaping a dozen notches.
@@ -116,16 +167,18 @@ public struct DialPhysics {
     }
 
     /// Advance time by `dt` seconds.
-    public mutating func step(_ dt: Double) {
-        let dt = min(dt, Tuning.maxFrameStep)
+    public mutating func step(_ elapsed: Double) {
+        let dt = min(elapsed, Tuning.maxFrameStep)
         guard dt > 0 else { return }
 
         if isHeld {
             // Measure how fast the finger is moving, smoothed, so that on
             // release the wheel carries on at that speed. A finger that stops
             // and then lifts reads ~0, so it doesn't flick.
-            let instant = pendingDrag / dt
-            velocity += (instant - velocity) * ease(dt, over: Tuning.flickSmoothing)
+            // (The real time, not the capped one: if the phone drops frames, the
+            // capped one would make a slow drag look like a flick.)
+            let instant = pendingDrag / elapsed
+            velocity += (instant - velocity) * ease(elapsed, over: Tuning.flickSmoothing)
             pendingDrag = 0
             watchForRest(dt)
 
@@ -174,6 +227,11 @@ public struct DialPhysics {
     /// slowly enough to be caught (Tuning.catchSpeed). Unwrapped, like snapPoint.
     private func signalPassed(moving delta: Double) -> Double? {
         guard abs(velocity) < Tuning.catchSpeed * Tuning.detentSpacing else { return nil }
+        return snapPointCrossed(moving: delta)
+    }
+
+    /// The first snap point between here and `delta` further on, if there is one.
+    private func snapPointCrossed(moving delta: Double) -> Double? {
         for point in snapPoints {
             let gap = band.distance(to: point)
             // Ahead of the wheel (same direction), and no further than this step goes.

@@ -186,6 +186,56 @@ final class DialPhysicsTests: XCTestCase {
         XCTAssertGreaterThan(dial.position, 0.3 + 60 * detent)
     }
 
+    // MARK: A signal holds the wheel while the finger is still on it
+
+    /// Evan, Dec 21: "I can't get it to hover over 142.3." A finger slides over
+    /// the signal and wavers there, in whole screen points, like a real one.
+    func testAWaveringFingerHoversOnTheSignal() {
+        let signal = TuningIn.position(of: transmissionSchedule[0])
+        for (start, way) in [(141.7, 1.0), (143.4, -1.0)] {
+            var dial = DialPhysics(start: VHFBandDisplay().position(ofHz: start * 1e6).value)
+            dial.snapPoints = [signal]
+            dial.grab()
+            let point = detent / Tuning.pointsPerDetent
+            while abs(dial.band.distance(to: signal)) > 1e-9 {   // slide up to it, 2 points a frame
+                dial.drag(by: way * 2 * point)
+                dial.step(frame)
+                if way * dial.band.distance(to: signal) < -detent { return XCTFail("slid straight past") }
+            }
+            for i in 0..<240 {                                   // waver 15 points either way
+                dial.drag(by: 15 * point * (sin(Double(i + 1) / 10) - sin(Double(i) / 10)))
+                dial.step(frame)
+            }
+            XCTAssertEqual(VHFBandDisplay().label(at: dial.needleBand), "142.3")
+            XCTAssertEqual(TuningIn.stage(detentsAway: dial.needleBand.distance(to: signal) / detent), .locked)
+            dial.release()
+            runToRest(&dial)
+            XCTAssertEqual(dial.band.value, signal.value, accuracy: 1e-9)
+        }
+    }
+
+    func testAFirmDragPullsOffTheSignalWithoutAJump() {
+        let signal = BandPosition(0.4)
+        var dial = DialPhysics(start: 0.4)
+        dial.snapPoints = [signal]
+        dial.grab()
+        dial.drag(by: (Tuning.holdNotches - 0.5) * detent)
+        XCTAssertEqual(dial.position, 0.4, accuracy: 1e-12, "still held")
+        dial.drag(by: 0.7 * detent)
+        XCTAssertEqual(dial.position, 0.4 + 0.2 * detent, accuracy: 1e-9, "eases off from the signal")
+        dial.drag(by: 5 * detent)
+        XCTAssertEqual(dial.position, 0.4 + 5.2 * detent, accuracy: 1e-9, "and tracks the finger again")
+    }
+
+    /// A slow drag must not count as a flick because the phone dropped frames.
+    func testDroppedFramesDoNotTurnASlowDragIntoAFlick() {
+        var dial = DialPhysics(start: 0.3)
+        flick(&dial, perFrame: 12 * 0.15 * detent, frames: 10, frame: 0.15)   // 12 detents a second
+        let lifted = dial.position
+        runToRest(&dial)
+        XCTAssertEqual(dial.position, lifted, accuracy: 1e-12)
+    }
+
     func testFlickSpeedIsCapped() {
         var dial = DialPhysics(start: 0)
         flick(&dial, perFrame: 50 * detent, frames: 10)  // absurdly fast swipe

@@ -91,6 +91,16 @@ public enum Tuning {
     /// lands you on 142.3.)
     public static let snapToFeature: Double = 1.5
 
+    /// While your finger is still on the wheel, a feature holds it: you have to
+    /// drag this many more detents before it lets go. That's what lets you hover on
+    /// a signal. 3 is about 42 screen points. Bigger = stickier. 0 = no hold, the
+    /// wheel follows your finger exactly everywhere. The joystick feels it too.
+    public static let holdNotches: Double = 3
+
+    /// How close a drag has to come before the feature takes hold, in detents.
+    /// (Dragging across it always counts.) Bigger = it reaches out further.
+    public static let holdReach: Double = 0.75
+
     /// A coasting wheel that rolls over a feature slower than this (detents per
     /// second) is caught by it. Bigger = signals grab faster spins too.
     /// 0 = it only lands on one if it happens to stop there.
