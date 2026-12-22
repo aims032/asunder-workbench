@@ -10,6 +10,10 @@ import AsunderCore
 /// AsunderCore/Clarity.swift). The gauge on the scope and the scope's own
 /// sharpness both watch `state`.
 ///
+/// Every transmission has its own ENTROPY (AsunderCore/BandEntropy.swift).
+/// `state` is the gauge for the one the dial is nearest; the rest are kept
+/// in `exact` and brought out when you tune to them.
+///
 /// ENTROPY is remembered while the app is closed (ClarityStorage, below),
 /// because time away is one of the things that brings it back down. The app
 /// can't see itself being closed, so it saves every few seconds and works
@@ -19,11 +23,11 @@ final class ClarityModel {
     /// What the gauge shows. The screen watches this, so it's only changed
     /// when a bar has moved enough to see (see `check`).
     private(set) var state: ClarityState
-    /// The exact numbers, moved on at every check. Kept apart from `state`
+    /// The exact numbers for every transmission, moved on at every check. Kept apart from `state`
     /// because a slow bar moves less per check than the eye can see: if those
     /// tiny steps were thrown away instead of added up here, a slow bar would
     /// never move at all. (That was a bug: ENTROPY couldn't fall.)
-    @ObservationIgnored private var exact: ClarityState
+    @ObservationIgnored private var exact: BandEntropy
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
     /// Whether the bench (and so the scope) is the page on screen. Screens.swift
@@ -49,9 +53,9 @@ final class ClarityModel {
         self.storage = storage
         // Pick up where it was left, less the relief for the time the app was closed.
         let now = Date()
-        let opening = ClarityState.fromText(storage.load(), now: now.timeIntervalSince1970,
-                                            day: AsunderClock().dayIndex(at: now))
-        state = opening
+        let opening = BandEntropy.fromText(storage.load(), now: now.timeIntervalSince1970,
+                                           day: AsunderClock().dayIndex(at: now))
+        state = opening.gauge
         exact = opening
         let timer = Timer(timeInterval: 1 / BenchTuning.clarityChecksPerSecond, repeats: true) { [weak self] _ in
             self?.check()
@@ -70,8 +74,8 @@ final class ClarityModel {
     /// The FOCUS key was pressed. Gives back true if it's holding afterwards.
     @discardableResult
     func pressFocus() -> Bool {
-        exact = exact.pressingFocus(locked: locked)
-        state = exact
+        exact.gauge = exact.gauge.pressingFocus(locked: locked)
+        state = exact.gauge
         return state.held
     }
 
@@ -82,12 +86,13 @@ final class ClarityModel {
         let day = clock.dayIndex(at: now)
         // A long gap since the last check means the app was in the background:
         // that's time away, not time on the bench.
-        let after = dt > BenchTuning.entropyGapSeconds
+        exact = dt > BenchTuning.entropyGapSeconds
             ? exact.returned(after: dt, day: day)
             : exact.stepped(by: dt, rawUp: stickUp, locked: locked,
-                             notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
-                             day: day)
-        exact = after
+                            notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
+                            day: day, nearestId: tuneIn.status.nearestId)
+        // The gauge on screen is the one for the transmission the dial is nearest.
+        let after = exact.gauge
 
         // Show it only if it's moved enough to see since what's on screen now.
         let before = state

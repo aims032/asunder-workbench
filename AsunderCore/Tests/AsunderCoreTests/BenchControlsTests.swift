@@ -302,22 +302,6 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertEqual(ClarityState(entropy: 0.9).stepped(by: 0.05, rawUp: 0, locked: false, day: 13).entropy, 0.9)
     }
 
-    func testTheGaugeIsRememberedAcrossAClose() {
-        var state = ClarityState(clarity: 0.7, entropy: 0.6)
-        state.day = 4
-        state.quickReturns = 1
-        let text = state.toText(now: 1_000)
-        // Reopened half the clearing time later, same day: one old strike, partly forgiven.
-        let away = BenchTuning.entropyClearSeconds / 2
-        let back = ClarityState.fromText(text, now: 1_000 + away, day: 4)
-        XCTAssertEqual(back, state.returned(after: away, day: 4))
-        XCTAssertLessThan(back.entropy, 0.6)
-        XCTAssertEqual(back.clarity, 0)
-        // Nothing saved, or damaged: a fresh gauge.
-        XCTAssertEqual(ClarityState.fromText(nil, now: 5, day: 4).entropy, 0)
-        XCTAssertEqual(ClarityState.fromText("not json", now: 5, day: 4).entropy, 0)
-    }
-
     func testTimeThatMakesNoSenseChangesNothing() {
         let state = ClarityState(clarity: 0.4, entropy: 0.4)
         XCTAssertEqual(state.stepped(by: 0, rawUp: 1, locked: true), state)

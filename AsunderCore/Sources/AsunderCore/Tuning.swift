@@ -1034,6 +1034,26 @@ public enum BenchTuning {
     /// app was away (in the background or closed), and counts as time away.
     public static let entropyGapSeconds: Double = 5
 
+    // MORE THAN ONE TRANSMISSION (Evan, Dec 21; rules in BandEntropy.swift).
+    // Observing one transmission disturbs the others, more the closer they
+    // are in the story. All three numbers are placeholders.
+
+    /// The share of a climb that spills onto a transmission right beside it in
+    /// the story, 0 to 1. 0.5 = the next scene clouds half as fast as the one
+    /// you're observing. 0 = transmissions never disturb each other.
+    public static let entropySpillMost: Double = 0.5
+
+    /// How far apart in the story, in story days, before that share halves
+    /// (and halves again for each one further). 30 = a month apart takes a
+    /// quarter, a year apart takes almost nothing. Bigger = her whole
+    /// timeline clouds together; smaller = only the scenes right beside it.
+    public static let entropySpillHalfStoryDays: Double = 30
+
+    /// The highest that spilling over can push another transmission's
+    /// ENTROPY, 0 to 1. Below 1, so only observing a moment itself can peak
+    /// it. 0.8 = it can arrive clouded but never closed.
+    public static let entropySpillCeiling: Double = 0.8
+
     /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
     /// to 1. Higher = hold the stick longer first, and ENTROPY drains faster
     /// while it's held. 0.6 is about 4 seconds of holding.

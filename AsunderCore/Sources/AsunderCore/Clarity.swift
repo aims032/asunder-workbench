@@ -30,6 +30,10 @@ import Foundation
 // It lets go if you press it again, tune away, pull the stick down, or
 // ENTROPY peaks.
 //
+// MORE THAN ONE TRANSMISSION: this file is the gauge for ONE of them, the
+// one the dial is nearest. Each transmission has its own ENTROPY, and
+// observing one disturbs the others: that is in BandEntropy.swift.
+//
 // Every number is a placeholder in BenchTuning for Evan to set.
 
 /// Where the two bars are. Both run 0 (empty) to 1 (full).
@@ -82,10 +86,10 @@ public struct ClarityState: Equatable {
     }
 
     /// `x` kept between 0 and 1.
-    private static func unit(_ x: Double) -> Double { x < 0 ? 0 : x > 1 ? 1 : x }
+    static func unit(_ x: Double) -> Double { x < 0 ? 0 : x > 1 ? 1 : x }
 
     /// How much of a bar moves in `dt` seconds when the whole bar takes `seconds`. 0 seconds = never.
-    private static func share(_ dt: Double, _ seconds: Double) -> Double {
+    static func share(_ dt: Double, _ seconds: Double) -> Double {
         seconds > 0 ? dt / seconds : 0
     }
 
@@ -151,9 +155,7 @@ public struct ClarityState: Equatable {
     ///    BenchTuning.entropyForgiveSeconds they are all forgotten.
     /// Nothing can be held while the app is closed, so CLARITY and FOCUS start over.
     public func returned(after seconds: Double, day: Int? = nil) -> ClarityState {
-        let t = BenchTuning.self
-        // A clock that went backwards, or nonsense: treat it as no time at all.
-        let away = seconds.isFinite ? max(0, seconds) : 0
+        let away = TimeAway(seconds, quickReturns: quickReturns)
 
         var next = self
         next.clarity = 0
@@ -164,56 +166,49 @@ public struct ClarityState: Equatable {
         next.entropy = Self.afterDayTurn(entropy, from: self.day, to: day)
         next.day = day ?? self.day
 
-        // Time left alone forgives the quick returns, a share at a time.
-        let forgiven = t.entropyForgiveSeconds > 0 ? min(1, away / t.entropyForgiveSeconds) : 1
-        let strikes = quickReturns * (1 - forgiven)
-
-        // Relief: an even share of the bar for the time away, halved per strike.
-        let relief = Self.unit(Self.share(away, t.entropyClearSeconds)) * pow(0.5, strikes)
         let hadEntropy = next.entropy > 0
-        next.entropy = Self.unit(next.entropy - relief)
+        next.entropy = Self.unit(next.entropy - away.relief)
 
         // Coming straight back while there was something to shed is a strike.
-        next.quickReturns = strikes + (hadEntropy && away < t.entropyQuickReturnSeconds ? 1 : 0)
+        next.quickReturns = away.strikes + (hadEntropy && away.wasQuick ? 1 : 0)
         return next
     }
 
-    /// ENTROPY after a possible day turn: back to 0 if both days are known and differ.
-    private static func afterDayTurn(_ entropy: Double, from old: Int?, to new: Int?) -> Double {
-        if let old, let new, old != new { return 0 }
-        return entropy
-    }
+    /// What a stretch with the app closed is worth (rule 2), worked out once
+    /// so every transmission gets the same relief (BandEntropy.swift).
+    struct TimeAway {
+        /// How much comes off ENTROPY, 0 to 1.
+        let relief: Double
+        /// The quick returns still counted against you after this time away.
+        let strikes: Double
+        /// Whether this return was itself a quick one.
+        let wasQuick: Bool
 
-    // MARK: Saving (for rule 2: the app has to remember across a close)
+        /// `seconds` is how long the app was gone; `quickReturns` is the count before it.
+        init(_ seconds: Double, quickReturns: Double) {
+            let t = BenchTuning.self
+            // A clock that went backwards, or nonsense: treat it as no time at all.
+            let away = seconds.isFinite ? max(0, seconds) : 0
 
-    /// What's kept between sessions: ENTROPY, the quick returns, the day, and when it was saved.
-    private struct Saved: Codable {
-        var entropy: Double
-        var quickReturns: Double
-        var day: Int?
-        var savedAtSeconds: Double
-    }
+            // Time left alone forgives the quick returns, a share at a time.
+            let forgiven = t.entropyForgiveSeconds > 0 ? min(1, away / t.entropyForgiveSeconds) : 1
+            strikes = quickReturns * (1 - forgiven)
 
-    /// The gauge as text, for the app to save. `now` is the time, in Unix seconds.
-    public func toText(now: Double) -> String {
-        let saved = Saved(entropy: entropy, quickReturns: quickReturns, day: day, savedAtSeconds: now)
-        let data = (try? JSONEncoder().encode(saved)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
-    }
-
-    /// The gauge on opening the app: what was saved, with the time away since
-    /// then taken off (`returned`). Text that's missing or damaged gives a fresh gauge.
-    public static func fromText(_ text: String?, now: Double, day: Int?) -> ClarityState {
-        guard let text, let saved = try? JSONDecoder().decode(Saved.self, from: Data(text.utf8)),
-              saved.entropy.isFinite, saved.quickReturns.isFinite else {
-            var fresh = ClarityState()
-            fresh.day = day
-            return fresh
+            // Relief: an even share of the bar for the time away, halved per strike.
+            relief = ClarityState.unit(ClarityState.share(away, t.entropyClearSeconds)) * pow(0.5, strikes)
+            wasQuick = away < t.entropyQuickReturnSeconds
         }
-        var state = ClarityState(entropy: unit(saved.entropy))
-        state.quickReturns = max(0, saved.quickReturns)
-        state.day = saved.day
-        return state.returned(after: now - saved.savedAtSeconds, day: day)
+    }
+
+    /// ENTROPY after a possible day turn: back to 0 if both days are known and differ.
+    static func afterDayTurn(_ entropy: Double, from old: Int?, to new: Int?) -> Double {
+        dayTurned(from: old, to: new) ? 0 : entropy
+    }
+
+    /// Has the band's day changed? Only if both days are known and differ.
+    static func dayTurned(from old: Int?, to new: Int?) -> Bool {
+        if let old, let new { return old != new }
+        return false
     }
 
     /// How sharp the scope's beam is: the scope's own focus setting (0 to 1),
