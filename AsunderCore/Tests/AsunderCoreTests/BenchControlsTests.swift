@@ -43,11 +43,20 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertLessThan((165 - 142.3) / (Stick.tuneSpeed(1) * mhzPerNotch), 10)
     }
 
-    func testPushingUpAtAnAngleDoesNotTune() {
-        let tilted = Stick.oneWay(across: 0.4, up: 0.9)
-        XCTAssertEqual(Stick.tuneSpeed(tilted.across), 0)
-        XCTAssertEqual(tilted.up, 0.9)
-        XCTAssertEqual(Stick.oneWay(across: -0.9, up: 0.4).up, 0)
+    func testTheSwitchLetsOnlyOneJobThrough() {
+        // On the analyzer: sideways tunes, and up/down is ignored however hard it's pushed.
+        let tuning = StickTarget.analyzer.routed(across: 0.4, up: 0.9)
+        XCTAssertEqual(tuning.across, 0.4)
+        XCTAssertEqual(tuning.up, 0)
+        // On the scope: up/down sets clarity, and a sideways push can't tune.
+        let clearing = StickTarget.scope.routed(across: -0.9, up: 0.4)
+        XCTAssertEqual(Stick.tuneSpeed(clearing.across), 0)
+        XCTAssertEqual(clearing.up, 0.4)
+    }
+
+    func testTheSwitchFlipsBetweenTheTwo() {
+        XCTAssertEqual(StickTarget.analyzer.other, .scope)
+        XCTAssertEqual(StickTarget.scope.other, .analyzer)
     }
 
     /// The whole trip, the way a thumb would do it: travel, creep, let go.
@@ -181,8 +190,8 @@ final class BenchControlsTests: XCTestCase {
         return next
     }
 
-    func testOpensEmptyWithHerSideFull() {
-        XCTAssertEqual(ClarityState(), ClarityState(clarity: 0, reserve: 1))
+    func testOpensWithBothBarsEmpty() {
+        XCTAssertEqual(ClarityState(), ClarityState(clarity: 0, entropy: 0))
     }
 
     func testHoldingUpWhileLockedFillsItInTheRiseTime() {
@@ -194,30 +203,107 @@ final class BenchControlsTests: XCTestCase {
     }
 
     func testLettingGoDrainsItAndPullingDownDrainsFaster() {
-        let full = ClarityState(clarity: 1, reserve: 1)
+        let full = ClarityState(clarity: 1)
         XCTAssertEqual(run(full, BenchTuning.clarityFallSeconds / 2, up: 0, locked: true).clarity, 0.5, accuracy: 0.01)
         XCTAssertLessThan(run(full, 1, up: 1, locked: false).clarity, 1)  // losing the lock drains it
         XCTAssertLessThan(run(full, 0.5, up: -1, locked: true).clarity, run(full, 0.5, up: 0, locked: true).clarity)
-        XCTAssertEqual(run(ClarityState(clarity: 0.2, reserve: 1), 30, up: -1, locked: true).clarity, 0)
+        XCTAssertEqual(run(ClarityState(clarity: 0.2), 30, up: -1, locked: true).clarity, 0)
     }
 
-    func testHerSideDrainsWithClarityAndRefillsOnlyOnceItIsGone() {
-        XCTAssertEqual(run(ClarityState(), 10, up: 0, locked: true).reserve, 1)
-        let little = ClarityState(clarity: 0.25, reserve: 1).stepped(by: 1, rawUp: 1, locked: true).reserve
-        let lots = ClarityState(clarity: 0.9, reserve: 1).stepped(by: 1, rawUp: 1, locked: true).reserve
-        XCTAssertLessThan(little, 1)
-        XCTAssertLessThan(lots, little)
-        XCTAssertEqual(run(ClarityState(clarity: 1, reserve: 1), BenchTuning.costDrainSeconds / 2, up: 1, locked: true).reserve,
+    func testEntropyClimbsWithClarityAndPeaks() {
+        XCTAssertEqual(run(ClarityState(), 10, up: 0, locked: true).entropy, 0)  // nothing observed, nothing climbs
+        let little = ClarityState(clarity: 0.25).stepped(by: 1, rawUp: 1, locked: true).entropy
+        let lots = ClarityState(clarity: 0.9).stepped(by: 1, rawUp: 1, locked: true).entropy
+        XCTAssertGreaterThan(little, 0)
+        XCTAssertGreaterThan(lots, little)
+        XCTAssertEqual(run(ClarityState(clarity: 1), BenchTuning.entropyRiseSeconds / 2, up: 1, locked: true).entropy,
                        0.5, accuracy: 0.1)
-        // Empty: clarity can't be built, and holding up doesn't refill it.
-        XCTAssertLessThan(run(ClarityState(clarity: 0.5, reserve: 0), 1, up: 1, locked: true).clarity, 0.5)
-        XCTAssertEqual(run(ClarityState(clarity: 0, reserve: 0), 5, up: 1, locked: true), ClarityState(clarity: 0, reserve: 0))
-        XCTAssertGreaterThan(ClarityState(clarity: 0, reserve: 0.5).stepped(by: 1, rawUp: 0, locked: false).reserve, 0.5)
-        XCTAssertLessThan(ClarityState(clarity: 0.8, reserve: 0.5).stepped(by: 0.1, rawUp: 0, locked: false).reserve, 0.5)
+        // At the peak the signal slips out of focus: clarity can't be built and falls back.
+        XCTAssertLessThan(run(ClarityState(clarity: 0.5, entropy: 1), 1, up: 1, locked: true).clarity, 0.5)
+        let stuck = run(ClarityState(clarity: 0, entropy: 1), 5, up: 1, locked: true)
+        XCTAssertEqual(stuck.clarity, 0)
+        XCTAssertEqual(stuck.entropy, 1)  // and staying on the signal doesn't bring it down
+    }
+
+    // MARK: What brings ENTROPY back down
+
+    private let far = BenchTuning.entropyAwayNotches + 1
+
+    func testLookingElsewhereLowersItSlowlyAndLingeringNearbyDoesNot() {
+        let high = ClarityState(clarity: 0, entropy: 0.8)
+        let near = high.stepped(by: 10, rawUp: 0, locked: false, notchesFromSignal: BenchTuning.entropyAwayNotches - 1)
+        XCTAssertEqual(near.entropy, 0.8)
+        let away = high.stepped(by: 10, rawUp: 0, locked: false, notchesFromSignal: far)
+        XCTAssertEqual(away.entropy, 0.8 - 10 / BenchTuning.entropyLookAwaySeconds, accuracy: 1e-9)
+        // Left looking elsewhere for the whole time, it's gone.
+        XCTAssertEqual(ClarityState(entropy: 1).stepped(by: BenchTuning.entropyLookAwaySeconds, rawUp: 0, locked: false,
+                                                        notchesFromSignal: -far).entropy, 0, accuracy: 1e-9)
+    }
+
+    func testTimeAwayGivesReliefForHowLongNotForReopening() {
+        let peak = ClarityState(entropy: 1)
+        XCTAssertGreaterThan(peak.returned(after: 10).entropy, 0.99)                              // ten seconds: almost nothing
+        XCTAssertEqual(peak.returned(after: BenchTuning.entropyClearSeconds / 2).entropy, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(peak.returned(after: BenchTuning.entropyClearSeconds).entropy, 0)          // an hour clears it
+        XCTAssertEqual(peak.returned(after: -50).entropy, 1)                                      // a clock gone backwards: nothing
+        XCTAssertEqual(peak.returned(after: .nan).entropy, 1)
+    }
+
+    func testComingBackStartsClarityAndFocusOver() {
+        var holding = ClarityState(clarity: 0.9, entropy: 0.3, held: true)
+        holding.ready = true
+        let back = holding.returned(after: 1)
+        XCTAssertEqual(back.clarity, 0)
+        XCTAssertFalse(back.held)
+        XCTAssertFalse(back.ready)
+    }
+
+    func testQuickReturnsPayHalfAsMuchEachTime() {
+        let gone = BenchTuning.entropyQuickReturnSeconds / 2   // a quick return
+        let full = gone / BenchTuning.entropyClearSeconds      // what that long away is worth, unpunished
+        // Forgiveness is tiny over so short a time, so each relief is very nearly half the last.
+        var state = ClarityState(entropy: 1)
+        var reliefs: [Double] = []
+        for _ in 0..<4 {
+            let before = state.entropy
+            state = state.returned(after: gone)
+            reliefs.append(before - state.entropy)
+        }
+        XCTAssertEqual(reliefs[0], full, accuracy: 1e-9)
+        for i in 1..<reliefs.count {
+            XCTAssertLessThan(reliefs[i], reliefs[i - 1] * 0.6)
+            XCTAssertGreaterThan(reliefs[i], reliefs[i - 1] * 0.45)
+        }
+    }
+
+    func testLeavingItAloneForgivesTheQuickReturns() {
+        var state = ClarityState(entropy: 1)
+        for _ in 0..<5 { state = state.returned(after: 30) }
+        XCTAssertEqual(state.quickReturns, 5, accuracy: 0.1)
+        // Gone long enough: all forgotten, and the time away pays in full (it clears).
+        let rested = state.returned(after: BenchTuning.entropyForgiveSeconds)
+        XCTAssertEqual(rested.quickReturns, 0)
+        XCTAssertEqual(rested.entropy, 0)
+    }
+
+    func testOrdinaryAppSwitchingWithNothingToShedIsNotPunished() {
+        var calm = ClarityState()
+        for _ in 0..<10 { calm = calm.returned(after: 20) }
+        XCTAssertEqual(calm.quickReturns, 0)
+    }
+
+    func testANewDayOnTheBandClearsIt() {
+        var high = ClarityState(entropy: 0.9)
+        high.day = 12
+        XCTAssertEqual(high.stepped(by: 0.05, rawUp: 0, locked: false, day: 12).entropy, 0.9)  // same day: no change
+        XCTAssertEqual(high.stepped(by: 0.05, rawUp: 0, locked: false, day: 13).entropy, 0)    // the day turned
+        XCTAssertEqual(high.returned(after: 1, day: 13).entropy, 0)                            // or turned while away
+        // The first time a day is seen, there's nothing to compare it with.
+        XCTAssertEqual(ClarityState(entropy: 0.9).stepped(by: 0.05, rawUp: 0, locked: false, day: 13).entropy, 0.9)
     }
 
     func testTimeThatMakesNoSenseChangesNothing() {
-        let state = ClarityState(clarity: 0.4, reserve: 0.6)
+        let state = ClarityState(clarity: 0.4, entropy: 0.4)
         XCTAssertEqual(state.stepped(by: 0, rawUp: 1, locked: true), state)
         XCTAssertEqual(state.stepped(by: -1, rawUp: 1, locked: true), state)
         XCTAssertEqual(state.stepped(by: .nan, rawUp: 1, locked: true), state)
@@ -231,21 +317,21 @@ final class BenchControlsTests: XCTestCase {
 
     // MARK: The FOCUS key
 
-    private let clear = ClarityState(clarity: 0.8, reserve: 1)
+    private let clear = ClarityState(clarity: 0.8)
 
     func testFocusOnlyCatchesAClearSignalYouAreLockedOn() {
         XCTAssertTrue(clear.pressingFocus(locked: true).held)
         XCTAssertFalse(clear.pressingFocus(locked: false).held)
-        let hazy = ClarityState(clarity: BenchTuning.focusFromClarity - 0.01, reserve: 1)
+        let hazy = ClarityState(clarity: BenchTuning.focusFromClarity - 0.01)
         XCTAssertEqual(hazy.pressingFocus(locked: true), hazy)
-        XCTAssertFalse(ClarityState(clarity: 0.8, reserve: 0).pressingFocus(locked: true).held)
+        XCTAssertFalse(ClarityState(clarity: 0.8, entropy: 1).pressingFocus(locked: true).held)
     }
 
-    func testFocusKeepsTheClarityWithoutTheStickWhileHerSideDrains() {
+    func testFocusKeepsTheClarityWithoutTheStickWhileEntropyClimbs() {
         let after = run(clear.pressingFocus(locked: true), 5, up: 0, locked: true)
         XCTAssertTrue(after.held)
         XCTAssertEqual(after.clarity, 0.8, accuracy: 1e-9)
-        XCTAssertLessThan(after.reserve, 1)
+        XCTAssertGreaterThan(after.entropy, 0)
         // The stick can still bring it up the rest of the way.
         XCTAssertGreaterThan(run(clear.pressingFocus(locked: true), 1, up: 1, locked: true).clarity, 0.8)
     }
@@ -255,8 +341,8 @@ final class BenchControlsTests: XCTestCase {
         XCTAssertFalse(held.pressingFocus(locked: true).held)               // pressed again
         XCTAssertFalse(run(held, 0.1, up: 0, locked: false).held)           // tuned away
         XCTAssertFalse(run(held, 0.1, up: -1, locked: true).held)           // stick pulled down
-        let spent = run(held, BenchTuning.costDrainSeconds * 2, up: 0, locked: true)
-        XCTAssertFalse(spent.held)                                          // her side ran out
+        let spent = run(held, BenchTuning.entropyRiseSeconds * 2, up: 0, locked: true)
+        XCTAssertFalse(spent.held)                                          // ENTROPY peaked
         XCTAssertEqual(spent.clarity, 0)
     }
 

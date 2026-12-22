@@ -29,6 +29,11 @@ import Foundation
 //                 band for good (Confirmed, Evan, Nov 25). While building,
 //                 every one is on the band anyway: see
 //                 TuneInTuning.everythingOnTheBand.
+//   storyDay      When this moment happens IN THE STORY, in days counted from
+//                 any fixed point (here, the first transmission is day 0).
+//                 It has nothing to do with the dial or with when it comes
+//                 on the band. Observing a transmission raises the ENTROPY
+//                 of the ones near it in the story (BandEntropy.swift).
 //   logTime       The time the Physicist writes next to the frequency in the
 //                 field log, like "02:10".
 //   recording     The transmission itself: its voices and timed script
@@ -42,16 +47,18 @@ public struct ScheduledTransmission: Equatable {
     public var number: Int
     public var frequencyHz: Double
     public var onBandFromDay: Int
+    public var storyDay: Double
     public var logTime: String
     public var recording: Transmission
     public var noticeRange: String?
 
-    public init(id: String, number: Int, frequencyHz: Double, onBandFromDay: Int,
+    public init(id: String, number: Int, frequencyHz: Double, onBandFromDay: Int, storyDay: Double,
                 logTime: String, recording: Transmission, noticeRange: String? = nil) {
         self.id = id
         self.number = number
         self.frequencyHz = frequencyHz
         self.onBandFromDay = onBandFromDay
+        self.storyDay = storyDay
         self.logTime = logTime
         self.recording = recording
         self.noticeRange = noticeRange
@@ -64,6 +71,7 @@ public let transmissionSchedule: [ScheduledTransmission] = [
         number: 1,
         frequencyHz: 142_300_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 0,  // PLACEHOLDER day: Evan (the first one is May 25, 2097 in the story)
+        storyDay: 0,  // PLACEHOLDER story time: Evan
         logTime: "02:10",  // PLACEHOLDER time: Evan
         recording: .standIn),
     ScheduledTransmission(
@@ -71,6 +79,7 @@ public let transmissionSchedule: [ScheduledTransmission] = [
         number: 2,
         frequencyHz: 71_400_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 1,  // PLACEHOLDER day: Evan
+        storyDay: 1500,  // PLACEHOLDER story time: Evan (about four years from the other two, to test "far")
         logTime: "[TIME: Evan]",
         recording: .standIn),
     ScheduledTransmission(
@@ -78,6 +87,7 @@ public let transmissionSchedule: [ScheduledTransmission] = [
         number: 3,
         frequencyHz: 33_100_000,  // PLACEHOLDER frequency: Evan
         onBandFromDay: 2,  // PLACEHOLDER day: Evan
+        storyDay: 2,  // PLACEHOLDER story time: Evan (two days after 001, to test "close")
         logTime: "[TIME: Evan]",
         recording: .standIn),
 ]

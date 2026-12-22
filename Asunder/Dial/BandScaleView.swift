@@ -7,6 +7,8 @@ import AsunderCore
 struct BandScaleView: View {
     let needle: BandPosition
     let display: BandDisplay
+    /// The MARK key's saved markers (MarkModel.swift).
+    var marks: [BandPosition] = []
 
     var body: some View {
         Canvas { context, size in
@@ -26,6 +28,15 @@ struct BandScaleView: View {
                                     .foregroundStyle(Color.gray),
                                  at: CGPoint(x: x, y: h - 24))
                 }
+            }
+
+            // The MARK key's markers: a short amber tick hanging from the top.
+            for mark in marks {
+                let x = mark.value * w
+                var tick = Path()
+                tick.move(to: CGPoint(x: x, y: 0))
+                tick.addLine(to: CGPoint(x: x, y: 10))
+                context.stroke(tick, with: .color(Color(hex: 0xffb020)), lineWidth: 2)
             }
 
             // The needle.

@@ -26,6 +26,8 @@ struct ScopePanel: View {
     let model: ScopeModel
     let clarity: ClarityModel
     let trigger: TriggerModel
+    /// The joystick's switch, so FOCUS can say when the stick is on the other instrument.
+    let stickSwitch: StickSwitchModel
     let haptics: Haptics
 
     @State private var keys = ScopePanelState.initial()
@@ -64,7 +66,7 @@ struct ScopePanel: View {
                         // The lock pulse when it catches the signal, a soft tick when it doesn't.
                         if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
                     }
-                    ScopeKey(name: "TRIG", value: triggerValue, lamp: triggerLamp) {
+                    ScopeKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
                         haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
                     }
                 }
@@ -84,8 +86,9 @@ struct ScopePanel: View {
     private var focusValue: String {
         if clarity.state.held { return "HELD" }
         if clarity.canFocus { return "READY" }
-        // What's missing: a locked signal, or enough CLARITY.
-        return clarity.locked ? "HOLD UP" : "NO LOCK"
+        // What's missing: a locked signal, the joystick switched to SCOPE, or enough CLARITY.
+        if !clarity.locked { return "NO LOCK" }
+        return stickSwitch.target == .scope ? "HOLD UP" : "SET SCOPE"
     }
 
     private var focusLamp: ScopeKey.Lamp {

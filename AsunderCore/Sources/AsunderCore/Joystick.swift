@@ -3,9 +3,10 @@ import Foundation
 // THE JOYSTICK, AS NUMBERS: what a push of the stick means.
 //
 // One joystick took the place of the two round knobs (wireframe, Dec 20).
-//   - Left/right tunes the dial: a light push creeps, a full push travels.
-//     Let go near a transmission and it lands you exactly on it.
-//   - Up/down builds CLARITY (see Clarity.swift).
+// A switch beside it picks which instrument it works (StickTarget, below):
+//   - ANALYZER: left/right tunes the dial. A light push creeps, a full push
+//     travels. Let go near a transmission and it lands you exactly on it.
+//   - SCOPE: up/down builds CLARITY (see Clarity.swift).
 // No drawing here, so Evan's artwork for the stick can replace the
 // placeholder picture without touching any of this. The feel numbers are in
 // BenchTuning.
@@ -41,11 +42,23 @@ public enum Stick {
         let limit = BenchTuning.stickSpeedNearSignal
         return max(-limit, min(limit, speed))
     }
+}
 
-    /// The stick only does one job at a time: whichever way it's pushed further
-    /// counts, and the other reads 0. Without this, holding it up for CLARITY
-    /// with a slightly tilted thumb would slowly tune you off the signal.
-    public static func oneWay(across: Double, up: Double) -> (across: Double, up: Double) {
-        abs(across) > abs(up) ? (across, 0) : (0, up)
+/// WHICH INSTRUMENT THE JOYSTICK WORKS (Evan, Dec 21). A switch beside the
+/// stick picks one, and the stick then does that one thing only. Two jobs on
+/// one stick with nothing to feel them apart was too easy to get wrong.
+public enum StickTarget: Equatable {
+    /// Left/right fine-tunes the dial. Up/down does nothing.
+    case analyzer
+    /// Up/down builds CLARITY on the scope. Left/right does nothing.
+    case scope
+
+    /// The other setting (what a tap on the switch changes to).
+    public var other: StickTarget { self == .analyzer ? .scope : .analyzer }
+
+    /// What gets through the switch. `across` and `up` are where the stick is,
+    /// each -1 to 1; the direction this setting doesn't use comes back as 0.
+    public func routed(across: Double, up: Double) -> (across: Double, up: Double) {
+        self == .analyzer ? (across, 0) : (0, up)
     }
 }

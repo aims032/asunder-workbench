@@ -990,6 +990,38 @@ public enum BenchTuning {
     /// (The wheel has its own, tighter pull: Tuning.snapToFeature.)
     public static let stickSnapNotches: Double = 3
 
+    /// How big the joystick is on the bench, in screen points across. 112 is
+    /// about a thumb and a half (it was 68, which Evan found too small to
+    /// feel good). Bigger = easier to hold, and the instruments above get shorter.
+    public static let joystickSize: Double = 112
+
+    /// How far the thumb moves from where it came down to reach a full push,
+    /// as a share of the joystick's size. 0.3 of 112 is about 34 points, so a
+    /// full push ends inside the joystick and the thumb doesn't cover the
+    /// scope. Smaller = a shorter throw. Keep it under 0.5.
+    public static let stickFullPushShare: Double = 0.3
+
+    /// How wide the joystick's head (the darker disc that moves) is, as a
+    /// share of the joystick's size. 0.56 of 112 is about 63 points (it was
+    /// 0.4, which Evan found read as a small dot on a screen, not a stick).
+    /// Bigger = a chunkier head. Past about 0.4 it leans out over the rim at
+    /// a full push, the way a real stick's head does.
+    public static let stickHeadShare: Double = 0.56
+
+    /// How wide the lighter circle in the middle of the head is, as a share
+    /// of the head. 0.55 leaves a clear darker band around it. Bigger = more
+    /// light circle, thinner band.
+    public static let stickHeadCenterShare: Double = 0.55
+
+    /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
+    /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
+    public static let stickEdgeTapStrength: Double = 0.5
+
+    /// How much of the room above the joystick the analyzer gets, 0 to 1; the
+    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
+    /// room came out of the analyzer, as Evan asked).
+    public static let analyzerShare: Double = 0.5
+
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08
 
@@ -1005,18 +1037,67 @@ public enum BenchTuning {
     /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
     public static let clarityPullDownSeconds: Double = 1
 
-    /// HER SIDE (the right-hand bar). How long it takes to drain from full to
-    /// empty while CLARITY sits at full, in seconds. It drains in step with
-    /// CLARITY: half the clarity, half the speed. Shorter = looking costs more.
-    public static let costDrainSeconds: Double = 20
+    // ENTROPY (the right-hand bar). The rules are in Clarity.swift.
 
-    /// How long her side takes to refill from empty once CLARITY is back at
-    /// zero and you have let go of the stick, in seconds. OPEN: whether it
-    /// refills at all is Evan's to decide. Set it to 0 and it never refills.
-    public static let costRefillSeconds: Double = 60
+    /// How long ENTROPY takes to climb from empty to its peak while CLARITY
+    /// sits at full, in seconds. It climbs in step with CLARITY: half the
+    /// clarity, half the speed. Shorter = observing costs more.
+    /// 90 leaves a minute and a half at full clarity to take in what's there
+    /// (it was 20, which Evan found crept up too fast).
+    public static let entropyRiseSeconds: Double = 90
+
+    /// LOOKING ELSEWHERE. How far the dial has to be from every transmission
+    /// before ENTROPY starts to fall, in notches. 10 is about 1.2 MHz.
+    /// Bigger = you really have to go somewhere else; lingering nearby doesn't count.
+    /// (Being on the DESK page counts as looking elsewhere wherever the dial is.)
+    public static let entropyAwayNotches: Double = 10
+
+    /// How long a full ENTROPY takes to fall to nothing while you look
+    /// elsewhere, in seconds. 60 is slow but you can see it move.
+    /// 0 = looking elsewhere never helps.
+    public static let entropyLookAwaySeconds: Double = 60
+
+    /// TIME AWAY. How long the app has to be closed to clear a full ENTROPY, in
+    /// seconds. Relief grows evenly up to this: at 3600 (an hour), ten seconds
+    /// away gives back about a quarter of one percent. 0 = closing never helps.
+    public static let entropyClearSeconds: Double = 3600
+
+    /// Coming back sooner than this, in seconds, with ENTROPY still up, counts
+    /// as a quick return. Each quick return halves the relief of the next one.
+    /// 600 is ten minutes. Bigger = harder to cheat by closing and reopening.
+    public static let entropyQuickReturnSeconds: Double = 600
+
+    /// How long the app has to be left alone before the quick returns are all
+    /// forgotten and time away pays in full again, in seconds. 10800 is three hours.
+    public static let entropyForgiveSeconds: Double = 10800
+
+    /// The app can't see itself being closed, so it notices on the way back: a
+    /// gap this long, in seconds, since the gauge was last worked out means the
+    /// app was away (in the background or closed), and counts as time away.
+    public static let entropyGapSeconds: Double = 5
+
+    // MORE THAN ONE TRANSMISSION (Evan, Dec 21; rules in BandEntropy.swift).
+    // Observing one transmission disturbs the others, more the closer they
+    // are in the story. All three numbers are placeholders.
+
+    /// The share of a climb that spills onto a transmission right beside it in
+    /// the story, 0 to 1. 0.5 = the next scene clouds half as fast as the one
+    /// you're observing. 0 = transmissions never disturb each other.
+    public static let entropySpillMost: Double = 0.5
+
+    /// How far apart in the story, in story days, before that share halves
+    /// (and halves again for each one further). 30 = a month apart takes a
+    /// quarter, a year apart takes almost nothing. Bigger = her whole
+    /// timeline clouds together; smaller = only the scenes right beside it.
+    public static let entropySpillHalfStoryDays: Double = 30
+
+    /// The highest that spilling over can push another transmission's
+    /// ENTROPY, 0 to 1. Below 1, so only observing a moment itself can peak
+    /// it. 0.8 = it can arrive clouded but never closed.
+    public static let entropySpillCeiling: Double = 0.8
 
     /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
-    /// to 1. Higher = hold the stick longer first, and her side drains faster
+    /// to 1. Higher = hold the stick longer first, and ENTROPY drains faster
     /// while it's held. 0.6 is about 4 seconds of holding.
     public static let focusFromClarity: Double = 0.6
 
@@ -1037,4 +1118,15 @@ public enum BenchTuning {
 
     /// The word on a MARK slip. PLACEHOLDER: what Bess prints is Evan's to write.
     public static let markWord = "MARK"
+
+    /// How close the dial has to be to a marker to count as "on it", in
+    /// notches either side. On a marker, MARK takes it off instead of adding one.
+    /// 2 is about 0.25 MHz. Bigger = easier to pick a marker back up, but you
+    /// can't put two markers closer together than this.
+    public static let markReachNotches: Double = 2
+
+    /// How strong the tap in the hand is when the dial passes over one of your
+    /// markers, 0 to 1. It's meant to be subtle: "there's something here".
+    /// (A transmission's own pulse is the full, distinct one.) 0 = no cue.
+    public static let markCueStrength: Double = 0.6
 }

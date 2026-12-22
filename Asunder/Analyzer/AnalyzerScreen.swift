@@ -15,8 +15,8 @@ import AsunderCore
 struct AnalyzerScreen: View {
     let model: AnalyzerModel
     let panel: AnalyzerPanelState
-    /// Where the MARK key pinned a transmission, or nil if nothing is pinned.
-    var pinned: BandPosition? = nil
+    /// Where the MARK key's saved markers are on the band (MarkModel.swift).
+    var marks: [BandPosition] = []
 
     /// Screen colors. Amber trace, like the bench's VU lights.
     enum Colors {
@@ -152,14 +152,16 @@ struct AnalyzerScreen: View {
                     context.fill(diamond, with: .color(Colors.marker))
                 }
 
-                // THE PIN: the MARK key's thin upright line. It stays on the
-                // transmission it was dropped on while the trace slides under the
-                // dial. Off the edge of the screen it isn't drawn.
-                if !onLine, let pinned {
-                    let across = 0.5 + model.readoutNeedle.distance(to: pinned) / panel.span
-                    if across >= 0 && across <= 1 {
-                        context.fill(Path(CGRect(x: across * size.width, y: 0, width: 1.5, height: size.height)),
-                                     with: .color(Colors.marker.opacity(0.7)))
+                // THE MARKERS: a thin upright line for each one the MARK key has
+                // put down. Each stays on its frequency while the trace slides under
+                // the dial. Off the edge of the screen it isn't drawn.
+                if !onLine {
+                    for mark in marks {
+                        let across = 0.5 + model.readoutNeedle.distance(to: mark) / panel.span
+                        if across >= 0 && across <= 1 {
+                            context.fill(Path(CGRect(x: across * size.width, y: 0, width: 1.5, height: size.height)),
+                                         with: .color(Colors.marker.opacity(0.7)))
+                        }
                     }
                 }
 

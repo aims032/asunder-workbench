@@ -63,7 +63,7 @@ final class ScopeModel {
 
     /// The transmission the closer view is showing, or nil when it isn't open.
     var closerView: ScheduledTransmission? {
-        guard let id = mark.pin?.id, let entry = transmissionSchedule.first(where: { $0.id == id }),
+        guard let id = mark.markedTransmissionId, let entry = transmissionSchedule.first(where: { $0.id == id }),
               CloserView.isOpen(pinned: entry, dial: needle(), linePlaying: playing && line != nil)
         else { return nil }
         return entry

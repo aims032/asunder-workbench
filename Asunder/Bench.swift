@@ -9,6 +9,8 @@ import AsunderCore
 /// whenever it likes, and there must only ever be one radio.
 final class Bench {
     let audio: ReceiverAudio
+    /// The bench's MUTE key.
+    let mute: MuteModel
     /// One haptic engine, shared by everything that taps your finger.
     let haptics: Haptics
     let dial: DialModel
@@ -22,8 +24,10 @@ final class Bench {
     let tuneIn: TuneInWatcher
     /// The CLARITY gauge on the scope (BenchControls/ClarityModel.swift).
     let clarity: ClarityModel
-    /// The analyzer's MARK key: what is pinned, and so what the scope looks closer at.
+    /// The analyzer's MARK key: the saved markers on the band, and so what the scope looks closer at.
     let mark: MarkModel
+    /// The switch beside the joystick: which instrument the stick works.
+    let stickSwitch = StickSwitchModel()
     /// The scope's TRIG key: plays what FOCUS is holding.
     let trigger: TriggerModel
 
@@ -44,6 +48,7 @@ final class Bench {
         let switchboard = SwitchboardModel()
         let player = TransmissionPlayer()
         self.audio = audio
+        self.mute = MuteModel(audio: audio)
         self.haptics = haptics
         self.dial = dial
         self.analyzer = analyzer
@@ -55,8 +60,12 @@ final class Bench {
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
-        let mark = MarkModel(tuneIn: tuneIn, printer: printer)
+        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
         self.mark = mark
+        // The dial taps your hand when it passes over a marker, so it's told
+        // the markers now and again whenever MARK changes them.
+        dial.marks = mark.marks
+        mark.onChange = { marks in dial.marks = marks }
         // The scope watches MARK and CLARITY too, for the closer view.
         scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,
                            needle: { dial.needle })

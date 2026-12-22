@@ -9,21 +9,54 @@ import AsunderCore
 /// locked on a transmission, and moves the bars on (the rules are in
 /// AsunderCore/Clarity.swift). The gauge on the scope and the scope's own
 /// sharpness both watch `state`.
+///
+/// Every transmission has its own ENTROPY (AsunderCore/BandEntropy.swift).
+/// `state` is the gauge for the one the dial is nearest; the rest are kept
+/// in `exact` and brought out when you tune to them.
+///
+/// ENTROPY is remembered while the app is closed (ClarityStorage, below),
+/// because time away is one of the things that brings it back down. The app
+/// can't see itself being closed, so it saves every few seconds and works
+/// the time away out on the way back in.
 @Observable
 final class ClarityModel {
-    private(set) var state = ClarityState()
+    /// What the gauge shows. The screen watches this, so it's only changed
+    /// when a bar has moved enough to see (see `check`).
+    private(set) var state: ClarityState
+    /// The exact numbers for every transmission, moved on at every check. Kept apart from `state`
+    /// because a slow bar moves less per check than the eye can see: if those
+    /// tiny steps were thrown away instead of added up here, a slow bar would
+    /// never move at all. (That was a bug: ENTROPY couldn't fall.)
+    @ObservationIgnored private var exact: BandEntropy
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
+    /// Whether the bench (and so the scope) is the page on screen. Screens.swift
+    /// writes it. On the DESK page you aren't looking at the scope, so that
+    /// counts as looking elsewhere and ENTROPY can fall.
+    @ObservationIgnored var benchOnScreen = true
 
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private var last = Date()
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private let storage: ClarityStorage
+    @ObservationIgnored private let clock = AsunderClock()
+    @ObservationIgnored private var lastSave = Date()
+
+    /// How often the gauge is saved while the app is open, in seconds.
+    private static let saveEvery = 3.0
 
     /// Two bar readings this close together count as the same (no need to redraw).
     private static let smallestChange = 0.002
 
-    init(tuneIn: TuneInWatcher) {
+    init(tuneIn: TuneInWatcher, storage: ClarityStorage = ClarityStorage()) {
         self.tuneIn = tuneIn
+        self.storage = storage
+        // Pick up where it was left, less the relief for the time the app was closed.
+        let now = Date()
+        let opening = BandEntropy.fromText(storage.load(), now: now.timeIntervalSince1970,
+                                           day: AsunderClock().dayIndex(at: now))
+        state = opening.gauge
+        exact = opening
         let timer = Timer(timeInterval: 1 / BenchTuning.clarityChecksPerSecond, repeats: true) { [weak self] _ in
             self?.check()
         }
@@ -41,7 +74,8 @@ final class ClarityModel {
     /// The FOCUS key was pressed. Gives back true if it's holding afterwards.
     @discardableResult
     func pressFocus() -> Bool {
-        state = state.pressingFocus(locked: locked)
+        exact.gauge = exact.gauge.pressingFocus(locked: locked)
+        state = exact.gauge
         return state.held
     }
 
@@ -49,16 +83,53 @@ final class ClarityModel {
         let now = Date()
         let dt = now.timeIntervalSince(last)
         last = now
+        let day = clock.dayIndex(at: now)
+        // A long gap since the last check means the app was in the background:
+        // that's time away, not time on the bench.
+        exact = dt > BenchTuning.entropyGapSeconds
+            ? exact.returned(after: dt, day: day)
+            : exact.stepped(by: dt, rawUp: stickUp, locked: locked,
+                            notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
+                            day: day, nearestId: tuneIn.status.nearestId)
+        // The gauge on screen is the one for the transmission the dial is nearest.
+        let after = exact.gauge
+
+        // Show it only if it's moved enough to see since what's on screen now.
         let before = state
-        let after = before.stepped(by: dt, rawUp: stickUp, locked: locked)
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
-            || abs(after.reserve - before.reserve) > Self.smallestChange
+            || abs(after.entropy - before.entropy) > Self.smallestChange
+            || after.quickReturns != before.quickReturns
+            || after.day != before.day
             || after.held != before.held
             || after.ready != before.ready
             // Always land exactly on the ends, so a bar never sticks a hair short.
             || (after.clarity != before.clarity && (after.clarity == 0 || after.clarity == 1))
-            || (after.reserve != before.reserve && (after.reserve == 0 || after.reserve == 1))
+            || (after.entropy != before.entropy && (after.entropy == 0 || after.entropy == 1))
         if moved { state = after }
+
+        if now.timeIntervalSince(lastSave) >= Self.saveEvery { save() }
+    }
+
+    /// Write the gauge down with the time, so the next opening knows how long
+    /// the app was away. (Also called when the app leaves the screen.)
+    func save() {
+        lastSave = Date()
+        storage.save(exact.toText(now: lastSave.timeIntervalSince1970))
+    }
+}
+
+/// Where the gauge is kept between sessions: one small file in the app's own
+/// documents folder (the same way the printer keeps its roll).
+struct ClarityStorage {
+    var file: URL = URL.documentsDirectory.appending(path: "entropy.json")
+
+    func load() -> String? {
+        try? String(contentsOf: file, encoding: .utf8)
+    }
+
+    func save(_ text: String) {
+        // Nothing to do if it fails: the gauge just isn't saved this time.
+        try? text.write(to: file, atomically: true, encoding: .utf8)
     }
 }
 
@@ -127,58 +198,5 @@ final class TriggerModel {
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
-    }
-}
-
-/// THE MARK KEY (wireframe, Dec 20): pins a transmission once you've found it.
-///
-/// Press MARK while the dial is locked on a transmission and four things
-/// happen: the key's lamp lights, a thin line on the analyzer stays on that
-/// spot even when you tune away, the scope opens a closer view of the signal
-/// (AsunderCore/CloserView.swift), and Bess prints a short MARK slip.
-/// Press it again, or anywhere else on the band, and the pin is taken off.
-/// Pressing it while locked on a different transmission moves the pin there.
-///
-/// PLACEHOLDERS, Evan's to decide: what the slip says, whether you can hold
-/// more than one pin, and whether a pin is remembered between sessions (for
-/// now: one pin, forgotten when the app closes).
-@Observable
-final class MarkModel {
-    struct Pin: Equatable {
-        /// The schedule id of the pinned transmission.
-        var id: String
-        /// Where on the band it sits.
-        var position: BandPosition
-    }
-
-    /// What is pinned right now, or nil.
-    private(set) var pin: Pin?
-
-    @ObservationIgnored private let tuneIn: TuneInWatcher
-    @ObservationIgnored private let printer: PrinterModel
-
-    init(tuneIn: TuneInWatcher, printer: PrinterModel) {
-        self.tuneIn = tuneIn
-        self.printer = printer
-    }
-
-    /// Whether the dial is on something MARK could pin.
-    var canPin: Bool { tuneIn.status.stage == .locked }
-
-    /// The key was pressed. Gives back true if something is pinned afterwards.
-    @discardableResult
-    func press() -> Bool {
-        let status = tuneIn.status
-        guard status.stage == .locked,
-              let entry = transmissionSchedule.first(where: { $0.id == status.nearestId }),
-              entry.id != pin?.id else {
-            pin = nil
-            return false
-        }
-        let now = Date()
-        pin = Pin(id: entry.id, position: TuningIn.position(of: entry))
-        printer.receive(TuneInPrints.mark(entry, now: now.timeIntervalSince1970,
-                                          timeText: TuneInWatcher.clockText(now)))
-        return true
     }
 }

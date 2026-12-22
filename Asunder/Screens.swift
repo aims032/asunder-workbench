@@ -22,6 +22,11 @@ struct Screens: View {
                     .allowsHitTesting(page == .desk)
             }
         }
+        // Tell the CLARITY gauge which page is showing: away from the bench
+        // counts as not looking at the scope (ENTROPY falls).
+        .onChange(of: page, initial: true) { _, page in
+            bench.clarity.benchOnScreen = page == .bench
+        }
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
     }

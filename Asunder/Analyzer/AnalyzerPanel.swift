@@ -9,8 +9,9 @@ import AsunderCore
 /// THE KEYS (wireframe, Dec 21): two, each one tap.
 ///   SPAN   how wide a slice of the band the screen shows. Each tap is one
 ///          step closer in, then back round to the whole band.
-///   MARK   pins the transmission you're locked on and opens a closer view of
-///          it on the scope (MarkModel in ClarityModel.swift).
+///   MARK   puts a saved marker on the band where the dial is. On a transmission
+///          you're locked on, it also opens a closer view of it on the scope
+///          (BenchControls/MarkModel.swift).
 /// The big knob is gone: the joystick beside the readout tunes instead
 /// (Knob.swift is kept for when it comes back). RES BW, REF, TRACE, VIEW and
 /// INPUT have no key now. All but INPUT stay where they start; the input follows
@@ -35,15 +36,15 @@ struct AnalyzerPanel: View {
     var body: some View {
         let panel = self.panel
         VStack(spacing: 8) {
-            AnalyzerScreen(model: model, panel: panel, pinned: mark.pin?.position)
+            AnalyzerScreen(model: model, panel: panel, marks: mark.marks.marks.map(\.bandPosition))
             HStack(spacing: 6) {
                 PanelKey(name: "SPAN", value: AnalyzerLabels.span(panel.span),
                          lit: false) {
                     haptics.tick(strength: 0.4)
                     keys = keys.tappingSpan()
                 }
-                PanelKey(name: "MARK", value: markValue, lit: mark.pin != nil, lamp: true) {
-                    // A firm tick when it pins something, a soft one when it doesn't.
+                PanelKey(name: "MARK/LOCK", value: markValue, lit: mark.here != nil, lamp: true) {
+                    // A firm tick when a marker goes down, a soft one when one comes off.
                     haptics.tick(strength: mark.press() ? 0.8 : 0.2)
                 }
             }
@@ -60,8 +61,13 @@ struct AnalyzerPanel: View {
 
     /// What the MARK key says under its name. PLACEHOLDER words.
     private var markValue: String {
-        guard let pin = mark.pin else { return mark.canPin ? "READY" : "NO LOCK" }
-        return "\(currentBandDisplay.label(at: pin.position)) \(currentBandDisplay.unit(at: pin.position))"
+        // On a marker: its frequency (and the lamp is lit; a press takes it off).
+        if let here = mark.here {
+            return "\(currentBandDisplay.label(at: here.bandPosition)) \(currentBandDisplay.unit(at: here.bandPosition))"
+        }
+        // Anywhere else: how many are down (a press adds one here).
+        let count = mark.marks.marks.count
+        return count == 0 ? "NONE" : "\(count) SAVED"
     }
 }
 
