@@ -43,7 +43,7 @@ struct AnalyzerPanel: View {
                     haptics.tick(strength: 0.4)
                     keys = keys.tappingSpan()
                 }
-                PanelKey(name: "MARK", value: markValue, lit: mark.here != nil, lamp: true) {
+                PanelKey(name: "MARK/LOCK", value: markValue, lit: mark.here != nil, lamp: true) {
                     // A firm tick when a marker goes down, a soft one when one comes off.
                     haptics.tick(strength: mark.press() ? 0.8 : 0.2)
                 }

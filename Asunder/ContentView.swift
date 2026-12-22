@@ -4,9 +4,9 @@ import AsunderCore
 /// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
 /// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
 /// the clock line, the analyzer with its two keys, the scope with its four
-/// keys and the CLARITY gauge, then a row with the readout, the LOCK lamp,
-/// the joystick's ANLZ / SCOPE switch (added Dec 21, not in the wireframe) and
-/// the joystick, then the whole-band scale, the close-up scale
+/// keys and the CLARITY gauge, then the readout with the LOCK lamp, the
+/// joystick's ANLZ / SCOPE switch and the MUTE key under it (both added
+/// Dec 21, not in the wireframe) and the joystick beside them, then the whole-band scale, the close-up scale
 /// (added Dec 21, not in the wireframe) and the wheel under the thumb.
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
@@ -19,58 +19,63 @@ struct ContentView: View {
     /// Where the MARK key's saved markers are, for the two scales to draw.
     private var markPositions: [BandPosition] { bench.mark.marks.marks.map(\.bandPosition) }
 
-    /// How big the joystick is, in screen points (68 in the wireframe).
-    private static let joystickSize: CGFloat = 68
-
     var body: some View {
         VStack(spacing: 0) {
             clockLine
                 .padding(.top, 12)
 
-            // The wireframe gives the scope about two thirds of the analyzer's height.
+            // The analyzer and scope share the room above the joystick (BenchTuning.analyzerShare).
             GeometryReader { geo in
                 let gaps: CGFloat = 10 + 12 + 8
                 let room = max(0, geo.size.height - gaps)
                 VStack(spacing: 0) {
                     AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
                                   mark: bench.mark, haptics: bench.haptics)
-                        .frame(height: room * 3 / 5)
+                        .frame(height: room * CGFloat(BenchTuning.analyzerShare))
                         .padding(.top, 10)
                         .padding(.bottom, 12)
                     ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
                                stickSwitch: bench.stickSwitch,
                                haptics: bench.haptics)
-                        .frame(height: room * 2 / 5)
+                        .frame(height: room * CGFloat(1 - BenchTuning.analyzerShare))
                         .padding(.bottom, 8)
                 }
                 .padding(.horizontal, 10)
             }
 
             HStack(spacing: 12) {
-                // The readout follows the needle, so it lags the hand slightly too.
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(display.label(at: dial.needle))
-                        .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
-                        .monospacedDigit()
-                    Text(display.unit(at: dial.needle))
-                        .font(.system(size: 20, weight: .light, design: .monospaced))
+                VStack(spacing: 8) {
+                    // The readout follows the needle, so it lags the hand slightly too.
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(display.label(at: dial.needle))
+                            .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
+                            .monospacedDigit()
+                        Text(display.unit(at: dial.needle))
+                            .font(.system(size: 20, weight: .light, design: .monospaced))
+                    }
+                    .foregroundStyle(Color(white: 0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+
+                    HStack(spacing: 12) {
+                        LockLamp(status: bench.tuneIn.status)
+
+                        // Which instrument the joystick works. Flipping it lets go of
+                        // whatever the stick was doing for the other one.
+                        StickSwitch(model: bench.stickSwitch) {
+                            dial.stickAcross = 0
+                            bench.clarity.stickUp = 0
+                            bench.haptics.tick()
+                        }
+
+                        // Silences the radio; everything else carries on.
+                        MuteKey(model: bench.mute) { bench.haptics.tick() }
+                    }
                 }
-                .foregroundStyle(Color(white: 0.85))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
 
-                LockLamp(status: bench.tuneIn.status)
-
-                // Which instrument the joystick works. Flipping it lets go of
-                // whatever the stick was doing for the other one.
-                StickSwitch(model: bench.stickSwitch) {
-                    dial.stickAcross = 0
-                    bench.clarity.stickUp = 0
-                    bench.haptics.tick()
-                }
-
-                Joystick(size: Self.joystickSize) { across, up in
+                Joystick(size: CGFloat(BenchTuning.joystickSize),
+                         onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
                     // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
                     let push = bench.stickSwitch.target.routed(across: across, up: up)
                     dial.stickAcross = push.across

@@ -980,6 +980,27 @@ public enum BenchTuning {
     /// (The wheel has its own, tighter pull: Tuning.snapToFeature.)
     public static let stickSnapNotches: Double = 3
 
+    /// How big the joystick is on the bench, in screen points across. 112 is
+    /// about a thumb and a half (it was 68, which Evan found too small to
+    /// feel good). Bigger = easier to hold, and the instruments above get shorter.
+    public static let joystickSize: Double = 112
+
+    /// How far the thumb moves from where it came down to reach a full push,
+    /// as a share of the joystick's size. 0.3 of 112 is about 34 points, so a
+    /// full push ends inside the joystick and the thumb doesn't cover the
+    /// scope. The cap is drawn to meet the rim exactly there. Smaller = a
+    /// shorter throw. Keep it under 0.5.
+    public static let stickFullPushShare: Double = 0.3
+
+    /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
+    /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
+    public static let stickEdgeTapStrength: Double = 0.5
+
+    /// How much of the room above the joystick the analyzer gets, 0 to 1; the
+    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
+    /// room came out of the analyzer, as Evan asked).
+    public static let analyzerShare: Double = 0.5
+
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08
 

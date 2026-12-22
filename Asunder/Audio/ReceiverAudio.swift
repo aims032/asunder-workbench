@@ -13,6 +13,10 @@ import AsunderCore
 ///   OFF: pause on the lock screen/AirPods, or headphones coming out (so the
 ///        static never jumps to the speaker from a pocket; Apple's rule too).
 ///
+/// MUTE (the bench's MUTE key, MuteKey.swift) is separate from on and off: while
+/// muted nothing turns the sound on, not even touching the dial. Only the key
+/// brings it back.
+///
 /// The main thread only ever does one thing to it while it plays: tell it where
 /// the dial is (`tune(to:)`). Everything else (the clock, the temperature, the
 /// day-turn dropout) the audio thread works out for itself every buffer, so it
@@ -27,6 +31,14 @@ final class ReceiverAudio {
     private let clock = AsunderClock()
     /// Whether the radio is meant to be on (see the list above).
     private var wantsToPlay = true
+    /// Whether the MUTE key has silenced the radio. Setting it stops or
+    /// restarts the sound straight away.
+    var muted = false {
+        didSet {
+            guard muted != oldValue else { return }
+            if muted { silence() } else { resume() }
+        }
+    }
     private var controls: RadioControls?
 
     init() {
@@ -67,6 +79,11 @@ final class ReceiverAudio {
     /// Turn the radio off, on purpose (the pause button, headphones coming out).
     func turnOff() {
         wantsToPlay = false
+        silence()
+    }
+
+    /// Stop the sound without changing whether the radio is meant to be on.
+    private func silence() {
         engine.pause()
         controls?.show(isOn: false)
         // Hand the speaker back, so whatever another app paused for us can carry on.
@@ -83,7 +100,7 @@ final class ReceiverAudio {
     /// Returns false if iOS said no (e.g. a phone call has the speaker).
     @discardableResult
     private func resume() -> Bool {
-        guard wantsToPlay, !engine.isRunning else { return true }
+        guard wantsToPlay, !muted, !engine.isRunning else { return true }
         do {
             try configureSession()
             if source == nil {

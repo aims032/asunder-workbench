@@ -9,6 +9,8 @@ import AsunderCore
 /// whenever it likes, and there must only ever be one radio.
 final class Bench {
     let audio: ReceiverAudio
+    /// The bench's MUTE key.
+    let mute: MuteModel
     /// One haptic engine, shared by everything that taps your finger.
     let haptics: Haptics
     let dial: DialModel
@@ -46,6 +48,7 @@ final class Bench {
         let switchboard = SwitchboardModel()
         let player = TransmissionPlayer()
         self.audio = audio
+        self.mute = MuteModel(audio: audio)
         self.haptics = haptics
         self.dial = dial
         self.analyzer = analyzer
