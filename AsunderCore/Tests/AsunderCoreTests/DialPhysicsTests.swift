@@ -101,14 +101,89 @@ final class DialPhysicsTests: XCTestCase {
         XCTAssertLessThan(abs(dial.position - lifted), detent, "just seats into the nearest notch")
     }
 
-    func testSlowReleaseSettlesToTheNearestNotch() {
+    // MARK: Lifting the finger doesn't move the tuning
+
+    func testLiftingAStillFingerLeavesTheTuningExactlyThere() {
         var dial = DialPhysics(start: 0)
         dial.grab()
-        dial.drag(by: 0.4 * detent)
+        dial.drag(by: 0.4 * detent)              // between two notches
         for _ in 0..<60 { dial.step(frame) }
         dial.release()
         runToRest(&dial)
-        XCTAssertEqual(dial.position, 0, accuracy: 1e-12, "0.4 of a notch rolls back to 0")
+        XCTAssertEqual(dial.position, 0.4 * detent, accuracy: 1e-12)
+    }
+
+    /// A fingertip rolls a few points as it leaves the glass.
+    func testTheRollOfALiftingFingerIsUndone() {
+        for fps in [60.0, 120.0] {
+            for points in [-8.0, -3.0, 3.0, 8.0] {
+                var dial = DialPhysics(start: 0.3)
+                dial.grab()
+                for _ in 0..<10 { dial.drag(by: 2 * detent); dial.step(1 / fps) }
+                for _ in 0..<Int(fps / 2) { dial.step(1 / fps) }   // rests for half a second
+                let rested = dial.position
+                let frames = Int(fps * 0.05)                       // the roll takes 0.05 s
+                for _ in 0..<frames {
+                    dial.drag(by: points / Tuning.pointsPerDetent / Double(frames) * detent)
+                    dial.step(1 / fps)
+                }
+                dial.release()
+                runToRest(&dial, frame: 1 / fps)
+                XCTAssertEqual(dial.position, rested, accuracy: 0.11 * detent, "\(points) points at \(fps) fps")
+            }
+        }
+    }
+
+    func testASlowDragStopsWhereItWasLetGo() {
+        var dial = DialPhysics(start: 0.3)
+        flick(&dial, perFrame: 0.2 * detent, frames: 60)   // 12 notches a second: placing, not flicking
+        let lifted = dial.position
+        runToRest(&dial)
+        XCTAssertEqual(dial.position, lifted, accuracy: 1e-12)
+    }
+
+    // MARK: Small swipes don't leap over things
+
+    /// How far the wheel carries on after a swipe at this speed (detents per second).
+    private func coast(after speed: Double) -> Double {
+        var dial = DialPhysics(start: 0.3)
+        flick(&dial, perFrame: speed / 60 * detent, frames: 20)
+        let lifted = dial.position
+        runToRest(&dial)
+        return (dial.position - lifted) / detent
+    }
+
+    func testASwipeJustFastEnoughToSpinOnlySpinsALittle() {
+        XCTAssertLessThan(coast(after: 23), 3)
+        XCTAssertLessThan(coast(after: 30), 8)
+        XCTAssertGreaterThan(coast(after: 600), 200, "a hard flick still travels")
+    }
+
+    /// Evan, Dec 21: small swipes skipped from 141.7 to 143.4, over 142.3.
+    func testASlowingWheelIsCaughtByASignalItRollsOver() {
+        let signal = TuningIn.position(of: transmissionSchedule[0])
+        for (start, way) in [(141.7, 1.0), (143.4, -1.0)] {
+            for speed in [30.0, 35, 40] {
+                var dial = DialPhysics(start: VHFBandDisplay().position(ofHz: start * 1e6).value)
+                dial.snapPoints = [signal]
+                flick(&dial, perFrame: way * speed / 60 * detent, frames: 6)
+                runToRest(&dial)
+                let mhz = VHFBandDisplay().frequency(at: dial.band) / 1e6
+                XCTAssertLessThan(way * (mhz - 142.3), 0.001, "never past it: \(speed) from \(start)")
+                // The gentlest swipe from 143.4 stops short of it; the rest get there.
+                if speed > 30 || start < 142.3 {
+                    XCTAssertEqual(mhz, 142.3, accuracy: 0.001, "\(speed) from \(start)")
+                }
+            }
+        }
+    }
+
+    func testAFastSpinIsNotCaught() {
+        var dial = DialPhysics(start: 0.3)
+        dial.snapPoints = [BandPosition(0.3 + 40 * detent)]
+        flick(&dial, perFrame: 5 * detent, frames: 10)
+        runToRest(&dial)
+        XCTAssertGreaterThan(dial.position, 0.3 + 60 * detent)
     }
 
     func testFlickSpeedIsCapped() {

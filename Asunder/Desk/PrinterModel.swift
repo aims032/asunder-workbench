@@ -38,6 +38,13 @@ final class PrinterModel {
         }
     }
 
+    /// More of a slip has printed (the TRIG key is playing it). Saves only if
+    /// there's something new.
+    func grow(_ printout: Printout) {
+        let next = log.growing(printout)
+        if next != log { log = next }
+    }
+
     func markRead(_ id: String) {
         log = log.markingRead(id)
     }

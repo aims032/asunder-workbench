@@ -12,11 +12,11 @@ public enum Tuning {
 
     // MARK: Band
 
-    /// How many notches in one lap of the whole band. The wide band spans
-    /// about 11.5 tenfolds (3 kHz to 1,000 THz), so 2,300 is about 200 notches
-    /// per tenfold: each notch is ~1.2% higher in frequency than the last.
+    /// How many notches in one lap of the whole band. The band is
+    /// 270 MHz wide (30 to 300), so with 2,300 each notch is about 0.12 MHz.
     /// Bigger = finer tuning, but a longer trip round the band.
-    /// Smaller = coarser, quicker to cross. (Was 205 on the old FM band.)
+    /// Smaller = coarser, quicker to cross. Past 2,700, neighboring notches start to
+    /// show the same number, because the readout has one decimal.
     /// Features don't need to sit on a notch: the wheel snaps onto them (snapToFeature).
     public static let notchesPerLap: Double = 2_300
 
@@ -37,10 +37,32 @@ public enum Tuning {
     public static let flickSmoothing: Double = 0.035
 
     /// The fastest a flick can spin the wheel, in detents per second.
-    /// 700 with coastFriction 1.6 carries a hard flick ~440 notches, about two
-    /// tenfolds; five or six hard flicks go all the way round the band.
-    /// (Nov 19: up from 300 when the band got wide.)
+    /// 700 with coastFriction 1.6 carries a hard flick ~440 notches, about
+    /// 50 MHz; five or six hard flicks go all the way round the band.
+    /// (Nov 19: up from 300, when a lap grew to 2,300 notches.)
     public static let maxFlickSpeed: Double = 700
+
+    /// How fast your finger must be moving as it lifts, in detents per second, to
+    /// count as a flick. Slower than this and the wheel stays where you left it.
+    /// Faster, and it spins with whatever speed is left over above this.
+    /// Bigger = only real swipes spin it. Smaller = gentle pushes coast too, but
+    /// below about 14 the roll of a lifting fingertip starts to count as a flick.
+    public static let flickSpeed: Double = 20
+
+    // Lifting your finger. A fingertip rolls as it leaves the glass, which would
+    // turn the wheel. If the finger was resting just before, that roll is undone.
+
+    /// How long your finger must hold still to count as resting, in seconds.
+    /// Smaller = a brief pause is enough. Bigger = only a deliberate stop counts.
+    public static let restTime: Double = 0.12
+
+    /// How much a resting finger may tremble, in detents, and still be resting.
+    public static let restWobble: Double = 0.1
+
+    /// How long before the lift the roll can start, in seconds. Bigger = forgives a
+    /// lazier lift, but a quick last nudge just before letting go gets undone too.
+    /// 0 = nearly none of it is undone.
+    public static let liftTime: Double = 0.1
 
     // MARK: Dial: the coast
 
@@ -65,7 +87,14 @@ public enum Tuning {
     /// center, it settles exactly onto the feature instead of the nearest notch.
     /// Features can sit anywhere on the band, so without this you could land
     /// near one but never dead on. 0 = no snap. Bigger = a stronger, wider pull.
-    public static let snapToFeature: Double = 0.75
+    /// (Dec 21: up from 0.75. 1.5 is about 0.18 MHz, so stopping on 142.2 or 142.4
+    /// lands you on 142.3.)
+    public static let snapToFeature: Double = 1.5
+
+    /// A coasting wheel that rolls over a feature slower than this (detents per
+    /// second) is caught by it. Bigger = signals grab faster spins too.
+    /// 0 = it only lands on one if it happens to stop there.
+    public static let catchSpeed: Double = 25
 
     // MARK: Dial: the needle and readout
 
@@ -73,6 +102,20 @@ public enum Tuning {
     /// 0 = locked to the wheel (feels digital). 0.07 = a slight, physical lag.
     /// 0.2+ = a lazy, heavy needle that swings in after you.
     public static let needleLag: Double = 0.07
+
+    // MARK: Dial: the close-up scale
+
+    /// How far apart whole MHz are on the close-up scale, in screen points.
+    /// Bigger = more magnified, so the strip races and the band feels bigger.
+    /// Smaller = calmer, with more of the band in view. 40 shows about 9 MHz.
+    /// (At about 120 the strip moves exactly as fast as your thumb.)
+    public static let closeScalePointsPerMHz: Double = 40
+
+    /// How many ticks each MHz is cut into on the close-up scale. 5 = one
+    /// every 0.2 MHz. More = finer and busier.
+    public static let closeScaleTicksPerMHz: Int = 5
+
+    // MARK: Dial: safety
 
     /// Safety cap on one physics step, in seconds. If the phone stalls,
     /// the wheel won't leap across the band when it catches up. Rarely touched.
@@ -620,10 +663,10 @@ public enum TuneInTuning {
     /// comes onto the band (a rough range and a time, no words). Evan's to change.
     public static let noticeWord: String = "SIGNAL"
 
-    /// How rough the range on that slip is, in significant digits. 3 turns
-    /// 14.23 MHz into "14.2–14.3". 2 would be "14–15" (much harder to find);
-    /// 4 gives it away.
-    public static let noticeDigits: Int = 3
+    /// How rough the range on that slip is, in MHz. 1 turns
+    /// 142.3 MHz into "142–143", about 9 notches to search. 10 would be
+    /// "140–150" (much harder to find); 0.1 gives it away.
+    public static let noticeWidthMHz: Double = 1
 }
 
 // SCOPE TUNING: the CRT screen on the bench (see Scope.swift).
@@ -744,6 +787,17 @@ public enum ScopeTuning {
     /// built from. More = a spikier, more detailed wave, and more work for the
     /// phone each frame. Only matters until there are real recordings.
     public static let signalHarmonics: Int = 24
+
+    // MARK: The closer view (what MARK opens, CloserView.swift)
+
+    /// Which voice each beam draws: channel 1 (this reality), then channel 2
+    /// (Asunder's). Hers is the higher stand-in voice (Evan, Dec 21). Real
+    /// recordings will need their own voice names here.
+    public static let closerViewVoices: [String] = ["voice-1", "voice-2"]
+
+    /// How clear the closer view is, dead on, before you've built any CLARITY, 0
+    /// to 1. Lower = more fuzz to clear with the joystick. 1 = clear straight away.
+    public static let closerViewStart: Double = 0.45
 
     // MARK: Waveform mode (the wave of the sound, left to right)
 
@@ -886,7 +940,7 @@ public enum ScopeTuning {
 
 /// THE JOYSTICK, THE MARK KEY AND THE CLARITY GAUGE (wireframe of Dec 20):
 /// one joystick took the place of the two round knobs.
-///   - Left/right fine-tunes the dial, slowly (Joystick.swift).
+///   - Left/right tunes the dial: light push creeps, full push travels (Joystick.swift).
 ///   - Up/down builds CLARITY while you hold on a transmission (Clarity.swift).
 ///
 /// EVERY NUMBER HERE IS A PLACEHOLDER for Evan to set by feel.
@@ -900,11 +954,63 @@ public enum BenchTuning {
 
     /// How the push grows from the dead zone out to the edge. 1 = even all the
     /// way. 2 = very gentle near the middle and quick only at the edge.
-    public static let stickCurve: Double = 2
+    /// This is for pushing up and down; tuning has its own, stickTuneCurve.
+    public static let stickCurve: Double = 1
 
-    /// How fast a full sideways push tunes, in notches per second. This is the
-    /// "fine" in fine tuning: smaller = slower and more exact.
-    public static let stickNotchesPerSecond: Double = 1.5
+    /// How fast a full sideways push tunes, in notches per second. 40 is about
+    /// 5 MHz a second, so the whole band takes about a minute.
+    /// Bigger = quicker trips, but a light push gets quicker too.
+    public static let stickNotchesPerSecond: Double = 40
+
+    /// Like stickCurve, but for tuning only. Higher = more of the stick's
+    /// travel is spent creeping. At 3, half a push is about 0.3 MHz a second.
+    public static let stickTuneCurve: Double = 3
+
+    /// Close to a transmission or the Carrier the stick can't tune faster than
+    /// this, in notches per second, so you don't fly past before you can let go.
+    /// Smaller = stickier signals. As big as stickNotchesPerSecond = no slowing.
+    public static let stickSpeedNearSignal: Double = 6
+
+    /// How close that is, in notches either side. 4 is about 0.5 MHz.
+    public static let stickSlowNotches: Double = 4
+
+    /// Let go of the stick this close to a transmission or the Carrier, in
+    /// notches, and the dial pulls itself exactly onto it. 3 is about 0.35 MHz.
+    /// Bigger = more forgiving; smaller = you have to land it yourself.
+    /// (The wheel has its own, tighter pull: Tuning.snapToFeature.)
+    public static let stickSnapNotches: Double = 3
+
+    /// How big the joystick is on the bench, in screen points across. 112 is
+    /// about a thumb and a half (it was 68, which Evan found too small to
+    /// feel good). Bigger = easier to hold, and the instruments above get shorter.
+    public static let joystickSize: Double = 112
+
+    /// How far the thumb moves from where it came down to reach a full push,
+    /// as a share of the joystick's size. 0.3 of 112 is about 34 points, so a
+    /// full push ends inside the joystick and the thumb doesn't cover the
+    /// scope. Smaller = a shorter throw. Keep it under 0.5.
+    public static let stickFullPushShare: Double = 0.3
+
+    /// How wide the joystick's head (the darker disc that moves) is, as a
+    /// share of the joystick's size. 0.56 of 112 is about 63 points (it was
+    /// 0.4, which Evan found read as a small dot on a screen, not a stick).
+    /// Bigger = a chunkier head. Past about 0.4 it leans out over the rim at
+    /// a full push, the way a real stick's head does.
+    public static let stickHeadShare: Double = 0.56
+
+    /// How wide the lighter circle in the middle of the head is, as a share
+    /// of the head. 0.55 leaves a clear darker band around it. Bigger = more
+    /// light circle, thinner band.
+    public static let stickHeadCenterShare: Double = 0.55
+
+    /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
+    /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
+    public static let stickEdgeTapStrength: Double = 0.5
+
+    /// How much of the room above the joystick the analyzer gets, 0 to 1; the
+    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
+    /// room came out of the analyzer, as Evan asked).
+    public static let analyzerShare: Double = 0.5
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08
@@ -916,23 +1022,82 @@ public enum BenchTuning {
     public static let clarityRiseSeconds: Double = 6
 
     /// How long a full CLARITY takes to drain once you let go (or lose the lock), in seconds.
-    public static let clarityFallSeconds: Double = 3
+    public static let clarityFallSeconds: Double = 5
 
     /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
     public static let clarityPullDownSeconds: Double = 1
 
-    /// HER SIDE (the right-hand bar). How long it takes to drain from full to
-    /// empty while CLARITY sits at full, in seconds. It drains in step with
-    /// CLARITY: half the clarity, half the speed. Shorter = looking costs more.
-    public static let costDrainSeconds: Double = 20
+    // ENTROPY (the right-hand bar). The rules are in Clarity.swift.
 
-    /// How long her side takes to refill from empty once CLARITY is back at
-    /// zero and you have let go of the stick, in seconds. OPEN: whether it
-    /// refills at all is Evan's to decide. Set it to 0 and it never refills.
-    public static let costRefillSeconds: Double = 60
+    /// How long ENTROPY takes to climb from empty to its peak while CLARITY
+    /// sits at full, in seconds. It climbs in step with CLARITY: half the
+    /// clarity, half the speed. Shorter = observing costs more.
+    /// 90 leaves a minute and a half at full clarity to take in what's there
+    /// (it was 20, which Evan found crept up too fast).
+    public static let entropyRiseSeconds: Double = 90
 
-    /// How sharp the scope's beam is with CLARITY at zero, as a share of what
-    /// the FOCUS key is set to (0 to 1). CLARITY takes it the rest of the way.
+    /// LOOKING ELSEWHERE. How far the dial has to be from every transmission
+    /// before ENTROPY starts to fall, in notches. 10 is about 1.2 MHz.
+    /// Bigger = you really have to go somewhere else; lingering nearby doesn't count.
+    /// (Being on the DESK page counts as looking elsewhere wherever the dial is.)
+    public static let entropyAwayNotches: Double = 10
+
+    /// How long a full ENTROPY takes to fall to nothing while you look
+    /// elsewhere, in seconds. 60 is slow but you can see it move.
+    /// 0 = looking elsewhere never helps.
+    public static let entropyLookAwaySeconds: Double = 60
+
+    /// TIME AWAY. How long the app has to be closed to clear a full ENTROPY, in
+    /// seconds. Relief grows evenly up to this: at 3600 (an hour), ten seconds
+    /// away gives back about a quarter of one percent. 0 = closing never helps.
+    public static let entropyClearSeconds: Double = 3600
+
+    /// Coming back sooner than this, in seconds, with ENTROPY still up, counts
+    /// as a quick return. Each quick return halves the relief of the next one.
+    /// 600 is ten minutes. Bigger = harder to cheat by closing and reopening.
+    public static let entropyQuickReturnSeconds: Double = 600
+
+    /// How long the app has to be left alone before the quick returns are all
+    /// forgotten and time away pays in full again, in seconds. 10800 is three hours.
+    public static let entropyForgiveSeconds: Double = 10800
+
+    /// The app can't see itself being closed, so it notices on the way back: a
+    /// gap this long, in seconds, since the gauge was last worked out means the
+    /// app was away (in the background or closed), and counts as time away.
+    public static let entropyGapSeconds: Double = 5
+
+    // MORE THAN ONE TRANSMISSION (Evan, Dec 21; rules in BandEntropy.swift).
+    // Observing one transmission disturbs the others, more the closer they
+    // are in the story. All three numbers are placeholders.
+
+    /// The share of a climb that spills onto a transmission right beside it in
+    /// the story, 0 to 1. 0.5 = the next scene clouds half as fast as the one
+    /// you're observing. 0 = transmissions never disturb each other.
+    public static let entropySpillMost: Double = 0.5
+
+    /// How far apart in the story, in story days, before that share halves
+    /// (and halves again for each one further). 30 = a month apart takes a
+    /// quarter, a year apart takes almost nothing. Bigger = her whole
+    /// timeline clouds together; smaller = only the scenes right beside it.
+    public static let entropySpillHalfStoryDays: Double = 30
+
+    /// The highest that spilling over can push another transmission's
+    /// ENTROPY, 0 to 1. Below 1, so only observing a moment itself can peak
+    /// it. 0.8 = it can arrive clouded but never closed.
+    public static let entropySpillCeiling: Double = 0.8
+
+    /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
+    /// to 1. Higher = hold the stick longer first, and ENTROPY drains faster
+    /// while it's held. 0.6 is about 4 seconds of holding.
+    public static let focusFromClarity: Double = 0.6
+
+    /// Once FOCUS is ready, it stays ready until CLARITY falls below this, 0 to 1.
+    /// It's the time you get to let go of the stick and press the key: about
+    /// 2 seconds here. Lower = longer. Keep it below focusFromClarity.
+    public static let focusUntilClarity: Double = 0.2
+
+    /// How sharp the scope's beam is with CLARITY at zero, as a share of its
+    /// full sharpness, ScopeTuning.startFocus (0 to 1). CLARITY takes it the rest of the way.
     /// Smaller = a blurrier scope until you hold on her.
     public static let focusWithoutClarity: Double = 0.5
 
@@ -943,4 +1108,15 @@ public enum BenchTuning {
 
     /// The word on a MARK slip. PLACEHOLDER: what Bess prints is Evan's to write.
     public static let markWord = "MARK"
+
+    /// How close the dial has to be to a marker to count as "on it", in
+    /// notches either side. On a marker, MARK takes it off instead of adding one.
+    /// 2 is about 0.25 MHz. Bigger = easier to pick a marker back up, but you
+    /// can't put two markers closer together than this.
+    public static let markReachNotches: Double = 2
+
+    /// How strong the tap in the hand is when the dial passes over one of your
+    /// markers, 0 to 1. It's meant to be subtle: "there's something here".
+    /// (A transmission's own pulse is the full, distinct one.) 0 = no cue.
+    public static let markCueStrength: Double = 0.6
 }

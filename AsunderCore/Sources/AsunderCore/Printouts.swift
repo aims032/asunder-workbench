@@ -109,6 +109,17 @@ public struct PrinterLog: Codable, Equatable {
                 true)
     }
 
+    /// More of a slip that's already on the roll has printed: if `printout` has
+    /// more lines than the slip with its id, the slip takes them. It never
+    /// shrinks, and its place on the roll doesn't change.
+    public func growing(_ printout: Printout) -> PrinterLog {
+        guard let i = printouts.firstIndex(where: { $0.id == printout.id }),
+              printout.lines.count > printouts[i].lines.count else { return self }
+        var next = self
+        next.printouts[i].lines = printout.lines
+        return next
+    }
+
     /// How many times the app has closed since this slip was last printed.
     public func closes(_ id: String) -> Int {
         closesById[id] ?? 0

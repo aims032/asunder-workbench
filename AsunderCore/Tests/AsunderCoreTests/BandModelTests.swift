@@ -67,8 +67,8 @@ final class BandModelTests: XCTestCase {
         XCTAssertEqual(FMBandDisplay().unit(at: BandPosition(0.3)), "MHz")
     }
 
-    func testTheAppUsesTheWideBand() {
-        XCTAssertTrue(currentBandDisplay is SpectrumDisplay)
+    func testTheAppUsesTheVHFBand() {
+        XCTAssertTrue(currentBandDisplay is VHFBandDisplay)
     }
 
     func testALapIsAWholeNumberOfNotches() {

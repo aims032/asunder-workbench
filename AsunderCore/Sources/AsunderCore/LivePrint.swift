@@ -50,7 +50,9 @@ public struct Tape: Equatable {
     /// to the start by itself, everything has been printed.
     public func advanced(duration: Double, now: Double) -> Tape {
         let at = seconds(duration: duration, now: now)
-        let looped = at < lastSeconds
+        // (The second check covers a tape nobody looked at for a whole loop: TRIG
+        // starts it on the bench, and the paper is on the desk.)
+        let looped = at < lastSeconds || now - startedAtSeconds >= duration
         let through = looped ? duration : max(printedThroughSeconds, at)
         return Tape(startedAtSeconds: startedAtSeconds, printedThroughSeconds: through, lastSeconds: at)
     }
@@ -79,6 +81,14 @@ public enum LivePrint {
             let count = Int((typing * charsPerSecond).rounded(.down))
             return String(line.text.prefix(count))
         }
+    }
+
+    /// The print-out with only the lines that have started by `throughSeconds`:
+    /// what's kept on the roll if the tape stops there.
+    public static func heard(_ printout: Printout, through throughSeconds: Double) -> Printout {
+        var part = printout
+        part.lines = printout.lines.filter { ($0.atSeconds ?? 0) <= throughSeconds }
+        return part
     }
 
     /// The line being heard at `atSeconds`: the last one that has started.

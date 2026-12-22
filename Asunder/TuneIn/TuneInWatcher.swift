@@ -11,7 +11,8 @@ import AsunderCore
 ///      printed anything for gets a bare notice slip: SIGNAL, a rough range,
 ///      the time. (If both slips fade away unfound, the notice comes back.)
 ///   2. LOCKING ON. If the dial sits locked on a transmission for
-///      TuneInTuning.lockHoldSeconds, Bess prints it. Already on the roll? Then
+///      TuneInTuning.lockHoldSeconds, Bess prints its frequency (the words
+///      wait for the TRIG key). Already on the roll? Then
 ///      it's a reprint and the slip goes back to full ink. It prints once per
 ///      visit: tune away and come back to print it again.
 ///
@@ -94,7 +95,7 @@ final class TuneInWatcher {
             hold = printedThisVisit ? 1 : min(1, (now - lockedSince) / TuneInTuning.lockHoldSeconds)
             if hold >= 1 && !printedThisVisit {
                 printedThisVisit = true
-                printer.receive(TuneInPrints.transmission(entry, now: now))
+                printer.receive(TuneInPrints.found(entry, now: now))
             }
         }
 

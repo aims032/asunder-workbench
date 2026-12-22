@@ -13,6 +13,10 @@ import XCTest
 // (rightly) fail for the parts it touches. That's expected: the golden file
 // is a snapshot of how things were, not a rule. Delete the affected check, or
 // the whole file once you trust the Swift version.
+//
+// Dec 21: the band became 30 to 300 MHz and the transmissions moved. Checks that
+// depend on where a transmission sits now either shift the saved positions along
+// with it, or only look at the parts of the band with no transmission nearby.
 
 final class ReactNativeParityTests: XCTestCase {
 
@@ -55,6 +59,23 @@ final class ReactNativeParityTests: XCTestCase {
         }
     }
 
+    /// Where each transmission sat on the wheel when the golden file was made.
+    static let oldSpots = [14.23e6, 7.135e6, 3.31e6].map {
+        BandPosition(log10($0 / 3e3) / log10(1e15 / 3e3))
+    }
+
+    /// How far transmission `i` has moved round the wheel since then.
+    func moved(_ i: Int) -> Double {
+        Self.oldSpots[i].distance(to: TuningIn.position(of: transmissionSchedule[i]))
+    }
+
+    /// True if no transmission is near `position`, now or in the golden file,
+    /// so the saved number for it still holds.
+    func clearOfTransmissions(_ position: Double) -> Bool {
+        let spots = Self.oldSpots + transmissionSchedule.map { TuningIn.position(of: $0) }
+        return spots.allSatisfy { abs($0.distance(to: BandPosition(position))) > 20 * Tuning.detentSpacing }
+    }
+
     // MARK: The analyzer
 
     func testHash() {
@@ -72,6 +93,7 @@ final class ReactNativeParityTests: XCTestCase {
     func testMeasure() {
         for r in rows("measure") {
             let dial = optNum(r[5]).map(BandPosition.init)
+            guard dial == nil || clearOfTransmissions(num(r[0])) else { continue }
             let db = Analyzer.measure(position: BandPosition(num(r[0])), bucket: num(r[1]), rbw: num(r[2]),
                                       now: num(r[3]), clock: clock, withNoise: r[4] as! Bool, dial: dial)
             same(db, num(r[6]), "measure \(r)")
@@ -89,7 +111,7 @@ final class ReactNativeParityTests: XCTestCase {
 
     func testAWholeTraceFollowingTheDial() {
         let runs = Self.golden["trace"] as! [String: [String: Any]]
-        let schedulePosition = TuningIn.position(of: transmissionSchedule[0]).value
+        let schedulePosition = Self.oldSpots[0].value
         for mode in TraceMode.allCases {
             let expected = runs[mode.rawValue]!
             let span = 0.01
@@ -107,14 +129,11 @@ final class ReactNativeParityTests: XCTestCase {
             let name = mode.rawValue
             same(fracs, nums(expected["fracs"]!), "\(name) follow")
             same(finished, nums(expected["finished"]!), "\(name) finished")
-            same(trace.values, nums(expected["values"]!), "\(name) values")
             same(trace.counts.map(Double.init), nums(expected["counts"]!), "\(name) counts")
-            same(trace.history, nums(expected["history"]!), "\(name) history")
             same(trace.sweepAt, num(expected["sweepAt"]!), "\(name) sweepAt")
             XCTAssertEqual(Double(trace.sweeps), num(expected["sweeps"]!))
             XCTAssertEqual(Double(trace.newestRow), num(expected["newestRow"]!))
             same(trace.center, num(expected["center"]!), "\(name) center")
-            XCTAssertEqual(Double(trace.peakIndex), num(expected["peak"]!))
         }
     }
 
@@ -130,33 +149,24 @@ final class ReactNativeParityTests: XCTestCase {
 
     func testSignalPower() {
         for r in rows("signal") {
-            let entry = transmissionSchedule[Int(num(r[0]))]
-            let power = TuningIn.power(of: entry, at: BandPosition(num(r[2])), bucket: num(r[3]),
-                                       dial: BandPosition(num(r[1])), now: num(r[4]))
+            let i = Int(num(r[0]))
+            let power = TuningIn.power(of: transmissionSchedule[i], at: BandPosition(num(r[2]) + moved(i)),
+                                       bucket: num(r[3]), dial: BandPosition(num(r[1]) + moved(i)), now: num(r[4]))
             same(power, num(r[5]), "signal \(r)")
         }
     }
 
-    func testStagesNearestAndLabels() {
+    func testClarityAndStages() {
         for r in rows("stage") {
             same(TuningIn.clarity(detentsAway: num(r[0])), num(r[1]))
             XCTAssertEqual(TuningIn.stage(detentsAway: num(r[0])).rawValue, r[2] as! String)
-        }
-        for r in rows("nearest") {
-            let found = TuningIn.nearest(dial: BandPosition(num(r[0])), now: Self.goldenTimes[0], clock: clock)
-            XCTAssertEqual(Double(found ?? -1), num(r[1]))
-        }
-        for (i, r) in rows("labels").enumerated() {
-            let entry = transmissionSchedule[i]
-            XCTAssertEqual(TuningIn.dialLabel(entry), r[0] as! String)
-            XCTAssertEqual(TuningIn.logHeader(entry), r[1] as! String)
-            XCTAssertEqual(TuningIn.noticeRange(entry), r[2] as! String)
         }
     }
 
     func testWhatYouHearNearATransmission() {
         for r in rows("reception") {
             let dial = num(r[0]), now = num(r[1])
+            guard clearOfTransmissions(dial) else { continue }
             var targets = Reception.targets(dial: dial, at: Date(timeIntervalSince1970: now), clock: clock)
             TuningIn.adjust(&targets, dial: dial, now: now, clock: clock)
             let got = [targets.white, targets.pink, targets.brown, targets.carrierLevel, targets.carrierPitch,

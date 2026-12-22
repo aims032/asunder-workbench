@@ -7,17 +7,15 @@ import AsunderCore
 /// gauge to their right.
 ///   CH 1    how tall our side's wave is drawn (Volts/div, channel 1).
 ///   CH 2    the same for her side (channel 2).
-///   FOCUS   how sharp the beam is.
-///   TRIG    the level the wave must climb through before each sweep starts.
-/// Each TAP moves that control one click and goes round again at the end
-/// (AsunderCore/ScopePanel.swift). The big knob is gone. So is the mode
-/// switch: the scope picks Waveform, XY or Picture from the phone line
-/// patched into it (ScopeTuning.lineModes). Time, Position and Intensity have
-/// no key now and stay where they start.
+///   FOCUS   locks onto the signal once it's clear, so CLARITY stays up
+///           without the joystick (AsunderCore/Clarity.swift).
+///   TRIG    plays what FOCUS is holding; again to stop (Trigger.swift).
+/// Each tap of CH 1 or CH 2 moves it one click and goes round again at the
+/// end (AsunderCore/ScopePanel.swift). The scope picks Waveform, XY or Picture
+/// from the phone line patched into it (ScopeTuning.lineModes). Everything
+/// else about the beam stays where it starts.
 ///
-/// The beam is also held a little soft until you build CLARITY with the
-/// joystick (AsunderCore/Clarity.swift): FOCUS sets how sharp it can get,
-/// CLARITY how much of that you have.
+/// The beam is held a little soft until you build CLARITY with the joystick.
 ///
 /// PLACEHOLDER LOOK: plain boxes and words. The real panel (a classic bench
 /// scope, cream or grey) is Evan's artwork.
@@ -27,6 +25,9 @@ import AsunderCore
 struct ScopePanel: View {
     let model: ScopeModel
     let clarity: ClarityModel
+    let trigger: TriggerModel
+    /// The joystick's switch, so FOCUS can say when the stick is on the other instrument.
+    let stickSwitch: StickSwitchModel
     let haptics: Haptics
 
     @State private var keys = ScopePanelState.initial()
@@ -54,13 +55,19 @@ struct ScopePanel: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)],
                           spacing: 6) {
                     ForEach(ScopePanelState.keys, id: \.self) { knob in
-                        // (The keys show their own settings: FOCUS is the key's, not CLARITY's.)
                         ScopeKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
                             haptics.tick(strength: 0.4)
                             keys = keys.tapping(knob)
                         }
                         .accessibilityLabel(Self.knobSpoken(knob))
                         .accessibilityValue(keys.label(of: knob))
+                    }
+                    ScopeKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
+                        // The lock pulse when it catches the signal, a soft tick when it doesn't.
+                        if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
+                    }
+                    ScopeKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
+                        haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
                     }
                 }
                 ClarityGauge(state: clarity.state)
@@ -69,6 +76,40 @@ struct ScopePanel: View {
         }
         .padding(8)
         .background(Color(hex: 0x1b1d1f), in: RoundedRectangle(cornerRadius: 14))
+        // A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
+        .onChange(of: clarity.canFocus) { _, ready in
+            if ready && !clarity.state.held { haptics.tick(strength: 1) }
+        }
+    }
+
+    /// What the FOCUS key says under its name. PLACEHOLDER words.
+    private var focusValue: String {
+        if clarity.state.held { return "HELD" }
+        if clarity.canFocus { return "READY" }
+        // What's missing: a locked signal, the joystick switched to SCOPE, or enough CLARITY.
+        if !clarity.locked { return "NO LOCK" }
+        return stickSwitch.target == .scope ? "HOLD UP" : "SET SCOPE"
+    }
+
+    private var focusLamp: ScopeKey.Lamp {
+        clarity.state.held ? .on : clarity.canFocus ? .ready : .off
+    }
+
+    private var triggerLamp: ScopeKey.Lamp {
+        switch trigger.action {
+        case .play: return .ready
+        case .stop: return .on
+        case .nothing: return .off
+        }
+    }
+
+    /// What the TRIG key says under its name. PLACEHOLDER words.
+    private var triggerValue: String {
+        switch trigger.action {
+        case .play: return "READY"
+        case .stop: return "PLAYING"
+        case .nothing: return "---"
+        }
     }
 
     /// The name printed on each key.
@@ -100,27 +141,44 @@ struct ScopePanel: View {
     }
 }
 
-/// One control's key: its name and value. Tap to move it one click.
+/// One key: its name, and a word or setting under it. FOCUS and TRIG also have
+/// a lamp: dark, lit (ready to press), or lit with an amber edge (doing its job).
 private struct ScopeKey: View {
     let name: String
     let value: String
+    /// nil = this key has no lamp.
+    var lamp: Lamp?
     let action: () -> Void
+
+    enum Lamp { case off, ready, on }
+
+    private static let amber = Color(hex: 0xffb020)
+    private var isLit: Bool { lamp == .ready || lamp == .on }
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Text(name)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0xe6e6e6))
+                HStack(spacing: 5) {
+                    if lamp != nil {
+                        Circle().fill(Self.amber)
+                            .frame(width: 9, height: 9)
+                            .opacity(isLit ? 1 : 0.15)
+                    }
+                    Text(name)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(Color(hex: 0xe6e6e6))
+                }
                 Text(value)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0x9aa1a6))
+                    .foregroundStyle(isLit ? Self.amber : Color(hex: 0x9aa1a6))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
             .background(Color(hex: 0x26292c), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6)
+                .stroke(lamp == .on ? Self.amber : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

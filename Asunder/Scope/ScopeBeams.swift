@@ -63,6 +63,31 @@ enum ScopeBeams {
         ScopeTuning.xyLineWidth * (1 + (1 - focus) * (ScopeTuning.focusSpread - 1))
     }
 
+    /// Draw one channel's sound as a wave across the screen. `samples` holds two
+    /// screens' worth, and `position` is how far up the beam sits, in grid squares.
+    static func drawWave(_ context: inout GraphicsContext, size: CGSize, samples: [Double],
+                         panel: ScopePanelState, channel: Int, position: Double) {
+        let T = ScopeTuning.self
+        let visible = T.tracePoints
+        let volts = panel.volts(channel: channel)
+        // Start where the wave climbs through the trigger level, so it holds still.
+        let start = ScopeTrace.sweepStart(samples, level: panel.triggerSquares * volts, visible: visible)
+
+        var trace = Path()
+        let dx = size.width / Double(visible - 1)
+        // The horizontal position slides the whole trace sideways.
+        let shift = panel.positionAcross / T.gridAcross * size.width
+        for i in 0..<visible {
+            let y = ScopeTrace.depth(samples[start + i], perDivision: volts, position: position) * size.height
+            let point = CGPoint(x: shift + Double(i) * dx, y: y)
+            if i == 0 { trace.move(to: point) } else { trace.addLine(to: point) }
+        }
+
+        stroke(&context, trace, width: T.xyGlow, opacity: 0.5 * panel.intensity, blur: T.xyGlow)
+        stroke(&context, trace, width: coreWidth(focus: panel.focus),
+               opacity: panel.intensity, blur: softness(focus: panel.focus))
+    }
+
     /// Stroke `path` in the beam's color, blurred by `blur` (none if tiny).
     static func stroke(_ context: inout GraphicsContext, _ path: Path, width: Double,
                        opacity: Double, blur: Double) {
@@ -96,23 +121,53 @@ struct WaveTrace: View {
             ScopeSignal.window(into: &samples, transmission: model.player.transmission, line: model.line,
                                playing: model.playing, startSeconds: tapeNow - Double(samples.count - 1) * step,
                                secondsPerSample: step, clarity: model.clarity)
-            let start = ScopeTrace.sweepStart(samples, level: panel.triggerLevel, visible: visible)
-
-            var trace = Path()
-            let dx = size.width / Double(visible - 1)
-            // The horizontal position slides the whole trace sideways.
-            let shift = panel.positionAcross / T.gridAcross * size.width
-            for i in 0..<visible {
-                let y = ScopeTrace.depth(samples[start + i], perDivision: panel.volts(channel: 1),
-                                         position: panel.positionUp) * size.height
-                let point = CGPoint(x: shift + Double(i) * dx, y: y)
-                if i == 0 { trace.move(to: point) } else { trace.addLine(to: point) }
-            }
-
-            ScopeBeams.stroke(&context, trace, width: T.xyGlow, opacity: 0.5 * panel.intensity, blur: T.xyGlow)
-            ScopeBeams.stroke(&context, trace, width: ScopeBeams.coreWidth(focus: panel.focus),
-                              opacity: panel.intensity, blur: ScopeBeams.softness(focus: panel.focus))
+            ScopeBeams.drawWave(&context, size: size, samples: samples, panel: panel,
+                                channel: 1, position: panel.positionUp)
         }
+    }
+}
+
+/// THE CLOSER VIEW: the signal on the pinned frequency, channel 1 in the top
+/// half and channel 2 in the bottom half (AsunderCore/CloserView.swift).
+struct CloserViewTrace: View {
+    let model: ScopeModel
+    let panel: ScopePanelState
+    /// The pinned transmission.
+    let entry: ScheduledTransmission
+
+    var body: some View {
+        Canvas { context, size in
+            _ = model.time  // redraw on every frame
+            ScopeBeams.drawBackground(&context, size: size)
+
+            // Two screens' worth of sound, ending now (see WaveTrace).
+            var samples = [Double](repeating: 0, count: ScopeTuning.tracePoints * 2)
+            let step = ScopeTrace.secondsPerSample(timePerDivision: panel.time,
+                                                   pointsAcross: ScopeTuning.tracePoints)
+            let start = model.closerViewSeconds(entry) - Double(samples.count - 1) * step
+            let clarity = model.closerViewClarity(entry)
+            for channel in [1, 2] {
+                CloserView.window(into: &samples, transmission: entry.recording, channel: channel,
+                                  startSeconds: start, secondsPerSample: step, clarity: clarity)
+                ScopeBeams.drawWave(&context, size: size, samples: samples, panel: panel, channel: channel,
+                                    position: panel.positionUp + CloserView.position(channel: channel))
+            }
+        }
+        .overlay(alignment: .leading) {
+            // Which beam is which, each in the middle of its own half.
+            VStack(spacing: 0) {
+                channelName("CH 1")
+                channelName("CH 2")
+            }
+            .padding(.leading, 4)
+        }
+    }
+
+    private func channelName(_ name: String) -> some View {
+        Text(name)
+            .font(.system(size: 8, design: .monospaced))
+            .foregroundStyle(Color(hex: 0x7d858a))
+            .frame(maxHeight: .infinity)
     }
 }
 
