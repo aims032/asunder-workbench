@@ -9,21 +9,37 @@ import AsunderCore
 /// locked on a transmission, and moves the bars on (the rules are in
 /// AsunderCore/Clarity.swift). The gauge on the scope and the scope's own
 /// sharpness both watch `state`.
+///
+/// ENTROPY is remembered while the app is closed (ClarityStorage, below),
+/// because time away is one of the things that brings it back down. The app
+/// can't see itself being closed, so it saves every few seconds and works
+/// the time away out on the way back in.
 @Observable
 final class ClarityModel {
-    private(set) var state = ClarityState()
+    private(set) var state: ClarityState
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
 
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private var last = Date()
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private let storage: ClarityStorage
+    @ObservationIgnored private let clock = AsunderClock()
+    @ObservationIgnored private var lastSave = Date()
+
+    /// How often the gauge is saved while the app is open, in seconds.
+    private static let saveEvery = 3.0
 
     /// Two bar readings this close together count as the same (no need to redraw).
     private static let smallestChange = 0.002
 
-    init(tuneIn: TuneInWatcher) {
+    init(tuneIn: TuneInWatcher, storage: ClarityStorage = ClarityStorage()) {
         self.tuneIn = tuneIn
+        self.storage = storage
+        // Pick up where it was left, less the relief for the time the app was closed.
+        let now = Date()
+        state = ClarityState.fromText(storage.load(), now: now.timeIntervalSince1970,
+                                      day: AsunderClock().dayIndex(at: now))
         let timer = Timer(timeInterval: 1 / BenchTuning.clarityChecksPerSecond, repeats: true) { [weak self] _ in
             self?.check()
         }
@@ -50,15 +66,47 @@ final class ClarityModel {
         let dt = now.timeIntervalSince(last)
         last = now
         let before = state
-        let after = before.stepped(by: dt, rawUp: stickUp, locked: locked)
+        let day = clock.dayIndex(at: now)
+        // A long gap since the last check means the app was in the background:
+        // that's time away, not time on the bench.
+        let after = dt > BenchTuning.entropyGapSeconds
+            ? before.returned(after: dt, day: day)
+            : before.stepped(by: dt, rawUp: stickUp, locked: locked,
+                             notchesFromSignal: tuneIn.status.detentsAway, day: day)
         let moved = abs(after.clarity - before.clarity) > Self.smallestChange
-            || abs(after.reserve - before.reserve) > Self.smallestChange
+            || abs(after.entropy - before.entropy) > Self.smallestChange
+            || after.quickReturns != before.quickReturns
+            || after.day != before.day
             || after.held != before.held
             || after.ready != before.ready
             // Always land exactly on the ends, so a bar never sticks a hair short.
             || (after.clarity != before.clarity && (after.clarity == 0 || after.clarity == 1))
-            || (after.reserve != before.reserve && (after.reserve == 0 || after.reserve == 1))
+            || (after.entropy != before.entropy && (after.entropy == 0 || after.entropy == 1))
         if moved { state = after }
+
+        if now.timeIntervalSince(lastSave) >= Self.saveEvery { save() }
+    }
+
+    /// Write the gauge down with the time, so the next opening knows how long
+    /// the app was away. (Also called when the app leaves the screen.)
+    func save() {
+        lastSave = Date()
+        storage.save(state.toText(now: lastSave.timeIntervalSince1970))
+    }
+}
+
+/// Where the gauge is kept between sessions: one small file in the app's own
+/// documents folder (the same way the printer keeps its roll).
+struct ClarityStorage {
+    var file: URL = URL.documentsDirectory.appending(path: "entropy.json")
+
+    func load() -> String? {
+        try? String(contentsOf: file, encoding: .utf8)
+    }
+
+    func save(_ text: String) {
+        // Nothing to do if it fails: the gauge just isn't saved this time.
+        try? text.write(to: file, atomically: true, encoding: .utf8)
     }
 }
 

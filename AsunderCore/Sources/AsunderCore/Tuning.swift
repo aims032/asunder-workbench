@@ -995,15 +995,40 @@ public enum BenchTuning {
     /// How long a full CLARITY takes to drain with the stick pulled all the way down, in seconds.
     public static let clarityPullDownSeconds: Double = 1
 
-    /// ENTROPY (the right-hand bar). How long it takes to drain from full to
-    /// empty while CLARITY sits at full, in seconds. It drains in step with
-    /// CLARITY: half the clarity, half the speed. Shorter = looking costs more.
-    public static let costDrainSeconds: Double = 20
+    // ENTROPY (the right-hand bar). The rules are in Clarity.swift.
 
-    /// How long ENTROPY takes to refill from empty once CLARITY is back at
-    /// zero and you have let go of the stick, in seconds. OPEN: whether it
-    /// refills at all is Evan's to decide. Set it to 0 and it never refills.
-    public static let costRefillSeconds: Double = 60
+    /// How long ENTROPY takes to climb from empty to its peak while CLARITY
+    /// sits at full, in seconds. It climbs in step with CLARITY: half the
+    /// clarity, half the speed. Shorter = observing costs more.
+    public static let entropyRiseSeconds: Double = 20
+
+    /// LOOKING ELSEWHERE. How far the dial has to be from every transmission
+    /// before ENTROPY starts to fall, in notches. 40 is about 4.7 MHz.
+    /// Bigger = you really have to go somewhere else; lingering nearby doesn't count.
+    public static let entropyAwayNotches: Double = 40
+
+    /// How long a full ENTROPY takes to fall to nothing while you look
+    /// elsewhere, in seconds. It's meant to be slow. 0 = looking elsewhere never helps.
+    public static let entropyLookAwaySeconds: Double = 180
+
+    /// TIME AWAY. How long the app has to be closed to clear a full ENTROPY, in
+    /// seconds. Relief grows evenly up to this: at 3600 (an hour), ten seconds
+    /// away gives back about a quarter of one percent. 0 = closing never helps.
+    public static let entropyClearSeconds: Double = 3600
+
+    /// Coming back sooner than this, in seconds, with ENTROPY still up, counts
+    /// as a quick return. Each quick return halves the relief of the next one.
+    /// 600 is ten minutes. Bigger = harder to cheat by closing and reopening.
+    public static let entropyQuickReturnSeconds: Double = 600
+
+    /// How long the app has to be left alone before the quick returns are all
+    /// forgotten and time away pays in full again, in seconds. 10800 is three hours.
+    public static let entropyForgiveSeconds: Double = 10800
+
+    /// The app can't see itself being closed, so it notices on the way back: a
+    /// gap this long, in seconds, since the gauge was last worked out means the
+    /// app was away (in the background or closed), and counts as time away.
+    public static let entropyGapSeconds: Double = 5
 
     /// How much CLARITY it takes before the FOCUS key can catch the signal, 0
     /// to 1. Higher = hold the stick longer first, and ENTROPY drains faster

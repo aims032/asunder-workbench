@@ -103,6 +103,8 @@ struct ContentView: View {
         // If it was turned off on purpose, it stays off until the dial is touched.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { bench.audio.resumeIfOn() }
+            // Leaving the screen: note ENTROPY and the time, so time away can count.
+            if phase != .active { bench.clarity.save() }
         }
     }
 
