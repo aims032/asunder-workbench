@@ -22,7 +22,7 @@ final class Bench {
     let tuneIn: TuneInWatcher
     /// The CLARITY gauge on the scope (BenchControls/ClarityModel.swift).
     let clarity: ClarityModel
-    /// The analyzer's MARK key: what is pinned, and so what the scope looks closer at.
+    /// The analyzer's MARK key: the saved markers on the band, and so what the scope looks closer at.
     let mark: MarkModel
     /// The switch beside the joystick: which instrument the stick works.
     let stickSwitch = StickSwitchModel()
@@ -57,7 +57,7 @@ final class Bench {
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
-        let mark = MarkModel(tuneIn: tuneIn, printer: printer)
+        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
         self.mark = mark
         // The scope watches MARK and CLARITY too, for the closer view.
         scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,

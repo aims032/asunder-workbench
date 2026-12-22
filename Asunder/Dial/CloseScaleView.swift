@@ -9,6 +9,8 @@ import AsunderCore
 /// Which ticks to draw is worked out in AsunderCore/CloseScale.swift.
 struct CloseScaleView: View {
     let needle: BandPosition
+    /// The MARK key's saved markers (MarkModel.swift).
+    var marks: [BandPosition] = []
 
     var body: some View {
         Canvas { context, size in
@@ -31,6 +33,18 @@ struct CloseScaleView: View {
                                     .foregroundStyle(Color.gray),
                                  at: CGPoint(x: x, y: h - 19))
                 }
+            }
+
+            // The MARK key's markers that are close enough to be on the strip:
+            // an amber tick hanging from the top, sliding with the scale.
+            let mhzPerLap = VHFBandDisplay().widthHz / 1e6
+            for mark in self.marks {
+                let x = middle + needle.distance(to: mark) * mhzPerLap * pointsPerMHz
+                guard x >= 0 && x <= Double(size.width) else { continue }
+                var tick = Path()
+                tick.move(to: CGPoint(x: x, y: 0))
+                tick.addLine(to: CGPoint(x: x, y: 9))
+                context.stroke(tick, with: .color(Color(hex: 0xffb020)), lineWidth: 2)
             }
 
             // The needle.

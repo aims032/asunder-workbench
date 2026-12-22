@@ -16,6 +16,8 @@ struct ContentView: View {
     private let display = currentBandDisplay
 
     private var dial: DialModel { bench.dial }
+    /// Where the MARK key's saved markers are, for the two scales to draw.
+    private var markPositions: [BandPosition] { bench.mark.marks.marks.map(\.bandPosition) }
 
     /// How big the joystick is, in screen points (68 in the wireframe).
     private static let joystickSize: CGFloat = 68
@@ -77,13 +79,13 @@ struct ContentView: View {
             }
             .padding(.horizontal, 20)
 
-            BandScaleView(needle: dial.needle, display: display)
+            BandScaleView(needle: dial.needle, display: display, marks: markPositions)
                 .frame(height: 44)
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
 
             // The few MHz around the dial, sliding past a fixed needle.
-            CloseScaleView(needle: dial.needle)
+            CloseScaleView(needle: dial.needle, marks: markPositions)
                 .frame(height: 30)
                 .padding(.horizontal, 20)
                 .padding(.top, 6)

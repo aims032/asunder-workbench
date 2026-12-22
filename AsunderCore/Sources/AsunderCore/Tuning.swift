@@ -1027,4 +1027,14 @@ public enum BenchTuning {
 
     /// The word on a MARK slip. PLACEHOLDER: what Bess prints is Evan's to write.
     public static let markWord = "MARK"
+
+    /// How many markers MARK can keep on the band at once. Drop one more and
+    /// the oldest comes off. PLACEHOLDER: the number is Evan's to decide.
+    public static let markLimit: Int = 12
+
+    /// How close the dial has to be to a marker to count as "on it", in
+    /// notches either side. On a marker, MARK takes it off instead of adding one.
+    /// 2 is about 0.25 MHz. Bigger = easier to pick a marker back up, but you
+    /// can't put two markers closer together than this.
+    public static let markReachNotches: Double = 2
 }
