@@ -45,16 +45,16 @@ struct EdgeWheelFace: View {
                 groove.move(to: CGPoint(x: x, y: 8))
                 groove.addLine(to: CGPoint(x: x, y: Double(size.height) - 8))
                 context.stroke(groove,
-                               with: .color(.white.opacity(0.08 + 0.55 * facing)),
+                               with: .color(Look.needle.opacity(0.08 + 0.55 * facing)),
                                lineWidth: 0.5 + 1.5 * facing)
             }
         }
         .background(
             // Shading across the cylinder: dark edges, lighter middle.
-            LinearGradient(colors: [.black, Color(white: 0.22), .black],
+            LinearGradient(colors: [Look.room, Look.key, Look.room],
                            startPoint: .leading, endPoint: .trailing)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(white: 0.3), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: Look.keyCorner))
+        .overlay(RoundedRectangle(cornerRadius: Look.keyCorner).stroke(Look.edge, lineWidth: 1))
     }
 }

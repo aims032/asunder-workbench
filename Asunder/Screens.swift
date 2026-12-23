@@ -27,7 +27,7 @@ struct Screens: View {
         .onChange(of: page, initial: true) { _, page in
             bench.clarity.benchOnScreen = page == .bench
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(Look.room.ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 }

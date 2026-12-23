@@ -21,11 +21,11 @@ struct BandScaleView: View {
                 var tick = Path()
                 tick.move(to: CGPoint(x: x, y: h))
                 tick.addLine(to: CGPoint(x: x, y: h - (tall ? 14 : 7)))
-                context.stroke(tick, with: .color(.gray.opacity(tall ? 0.8 : 0.4)), lineWidth: 1)
+                context.stroke(tick, with: .color(Look.quietLabel.opacity(tall ? 0.8 : 0.4)), lineWidth: 1)
 
                 if let label = mark.label {
-                    context.draw(Text(label).font(.system(size: 10, design: .monospaced))
-                                    .foregroundStyle(Color.gray),
+                    context.draw(Text(label).font(Look.screen)
+                                    .foregroundStyle(Look.quietLabel),
                                  at: CGPoint(x: x, y: h - 24))
                 }
             }
@@ -36,7 +36,7 @@ struct BandScaleView: View {
                 var tick = Path()
                 tick.move(to: CGPoint(x: x, y: 0))
                 tick.addLine(to: CGPoint(x: x, y: 10))
-                context.stroke(tick, with: .color(Color(hex: 0xffb020)), lineWidth: 2)
+                context.stroke(tick, with: .color(Look.lamp), lineWidth: 2)
             }
 
             // The needle.
@@ -44,7 +44,7 @@ struct BandScaleView: View {
             var line = Path()
             line.move(to: CGPoint(x: x, y: 0))
             line.addLine(to: CGPoint(x: x, y: h))
-            context.stroke(line, with: .color(.white), lineWidth: 1.5)
+            context.stroke(line, with: .color(Look.needle), lineWidth: 1.5)
         }
     }
 }

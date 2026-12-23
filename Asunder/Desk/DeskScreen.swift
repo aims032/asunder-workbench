@@ -29,6 +29,6 @@ struct DeskScreen: View {
     private var board: some View { CordBoardView(model: bench.switchboard, haptics: bench.haptics) }
     private var printer: some View { PrinterPanel(model: bench.printer, player: bench.player) }
     private var divider: some View {
-        Rectangle().fill(Color(hex: 0x2a2a2a)).frame(width: 1).padding(.vertical, 12)
+        Rectangle().fill(Look.hairline).frame(width: 1).padding(.vertical, 12)
     }
 }
