@@ -25,8 +25,8 @@ import AsunderCore
 // The numbers are in ScopeTuning (Waveform mode, XY mode and The signal).
 
 enum ScopeBeams {
-    static let glass = Color(hex: 0x020604)
-    static let beam = Color(hexString: ScopeTuning.xyColor)
+    static let glass = Look.glass
+    static let beam = Look.scopeGlow
 
     /// The grid. The middle lines are drawn twice so they show a little
     /// brighter, like the center lines on a real scope.
@@ -165,8 +165,8 @@ struct CloserViewTrace: View {
 
     private func channelName(_ name: String) -> some View {
         Text(name)
-            .font(.system(size: 8, design: .monospaced))
-            .foregroundStyle(Color(hex: 0x7d858a))
+            .font(Look.screen)
+            .foregroundStyle(Look.quietLabel)
             .frame(maxHeight: .infinity)
     }
 }

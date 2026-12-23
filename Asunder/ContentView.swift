@@ -22,7 +22,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             clockLine
-                .padding(.top, 12)
+                .padding(.top, 4)
 
             // The analyzer and scope share the room above the joystick (BenchTuning.analyzerShare).
             GeometryReader { geo in
@@ -48,12 +48,12 @@ struct ContentView: View {
                     // The readout follows the needle, so it lags the hand slightly too.
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(display.label(at: dial.needle))
-                            .font(.system(size: 40, weight: .light, design: .monospaced))  // was 64 before the analyzer joined the bench
+                            .font(Look.readout)
                             .monospacedDigit()
                         Text(display.unit(at: dial.needle))
-                            .font(.system(size: 20, weight: .light, design: .monospaced))
+                            .font(Look.readoutUnit)
                     }
-                    .foregroundStyle(Color(white: 0.85))
+                    .foregroundStyle(Look.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
@@ -100,9 +100,9 @@ struct ContentView: View {
                 .frame(height: 72)
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
-                .padding(.bottom, 16)
+                .padding(.bottom, 8)
         }
-        .background(Color.black)
+        .background(Look.room)
         // The radio turns on when the app opens, and comes back on if something
         // (a call, another app's audio) stopped it while the app was away.
         // If it was turned off on purpose, it stays off until the dial is touched.
@@ -120,8 +120,8 @@ struct ContentView: View {
             let rule = clock.rule(at: now)
             let weekday = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][clock.dayOfWeek(at: now)]
             Text("DAY \(clock.dayIndex(at: now)) · \(weekday) · \(rule.rawValue) · \(rule.isStill ? "STILL" : "MOVING")")
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(.gray)
+                .font(Look.engraved)
+                .foregroundStyle(Look.quietLabel)
         }
     }
 }

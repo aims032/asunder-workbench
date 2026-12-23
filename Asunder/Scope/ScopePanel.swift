@@ -58,18 +58,18 @@ struct ScopePanel: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)],
                           spacing: 6) {
                     ForEach(ScopePanelState.keys, id: \.self) { knob in
-                        ScopeKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
+                        BenchKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
                             haptics.tick(strength: 0.4)
                             keys = keys.tapping(knob)
                         }
                         .accessibilityLabel(Self.knobSpoken(knob))
                         .accessibilityValue(keys.label(of: knob))
                     }
-                    ScopeKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
+                    BenchKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
                         // The lock pulse when it catches the signal, a soft tick when it doesn't.
                         if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
                     }
-                    ScopeKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
+                    BenchKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
                         trigger.press()
                         haptics.tick(strength: 0.8)
                     }
@@ -79,7 +79,7 @@ struct ScopePanel: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(8)
-        .background(Color(hex: 0x1b1d1f), in: RoundedRectangle(cornerRadius: 14))
+        .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))
         // A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
         .onChange(of: clarity.canFocus) { _, ready in
             if ready && !clarity.state.held { haptics.tick(strength: 1) }
@@ -95,11 +95,11 @@ struct ScopePanel: View {
         return stickSwitch.target == .scope ? "HOLD UP" : "SET SCOPE"
     }
 
-    private var focusLamp: ScopeKey.Lamp {
+    private var focusLamp: BenchKey.Lamp {
         clarity.state.held ? .on : clarity.canFocus ? .ready : .off
     }
 
-    private var triggerLamp: ScopeKey.Lamp {
+    private var triggerLamp: BenchKey.Lamp {
         switch trigger.action {
         case .play: return .ready
         case .stop, .disarm: return .on
@@ -144,48 +144,5 @@ struct ScopePanel: View {
         case .focus: return "Focus"
         case .trigger: return "Trigger level"
         }
-    }
-}
-
-/// One key: its name, and a word or setting under it. FOCUS and TRIG also have
-/// a lamp (the tape deck on the desk uses these keys too): dark, lit (ready to press), or lit with an amber edge (doing its job).
-struct ScopeKey: View {
-    let name: String
-    let value: String
-    /// nil = this key has no lamp.
-    var lamp: Lamp?
-    let action: () -> Void
-
-    enum Lamp { case off, ready, on }
-
-    private static let amber = Color(hex: 0xffb020)
-    private var isLit: Bool { lamp == .ready || lamp == .on }
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                HStack(spacing: 5) {
-                    if lamp != nil {
-                        Circle().fill(Self.amber)
-                            .frame(width: 9, height: 9)
-                            .opacity(isLit ? 1 : 0.15)
-                    }
-                    Text(name)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(Color(hex: 0xe6e6e6))
-                }
-                Text(value)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(isLit ? Self.amber : Color(hex: 0x9aa1a6))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(Color(hex: 0x26292c), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6)
-                .stroke(lamp == .on ? Self.amber : .clear, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 }

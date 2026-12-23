@@ -70,13 +70,13 @@ struct KnobFace: View {
         Canvas { context, size in
             let r = size.width / 2
             let disc = Path(ellipseIn: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1))
-            context.fill(disc, with: .color(Color(hex: 0x3a3d40)))
-            context.stroke(disc, with: .color(Color(hex: 0x5a5e62)), lineWidth: 1)
+            context.fill(disc, with: .color(Look.key))
+            context.stroke(disc, with: .color(Look.edge), lineWidth: 1)
             let a = (turned - 90) * .pi / 180
             var pointer = Path()
             pointer.move(to: CGPoint(x: r + cos(a) * r * 0.3, y: r + sin(a) * r * 0.3))
             pointer.addLine(to: CGPoint(x: r + cos(a) * r * 0.75, y: r + sin(a) * r * 0.75))
-            context.stroke(pointer, with: .color(Color(hex: 0xd9d9d9)), lineWidth: 2)
+            context.stroke(pointer, with: .color(Look.label), lineWidth: 2)
         }
     }
 }

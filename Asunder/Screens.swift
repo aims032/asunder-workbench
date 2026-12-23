@@ -32,7 +32,7 @@ struct Screens: View {
         .onChange(of: bench.recorder.pinger.taps, initial: true) { _, taps in
             if taps > 0 { page = .desk }
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(Look.room.ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 }

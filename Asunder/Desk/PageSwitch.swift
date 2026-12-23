@@ -50,14 +50,20 @@ struct PageSwitch: View {
 
     private func word(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 12, design: .monospaced))
+            .font(Look.engraved)
             .foregroundStyle(color)
+            // The word is small, so what you can tap reaches past it (without
+            // taking any room from the bench).
+            .padding(.vertical, Self.reach)
+            .contentShape(Rectangle())
+            .padding(.vertical, -Self.reach)
     }
 
-    private static let dim = Color(hex: 0x5c5c5c)
-    private static let current = Color(hex: 0xd6d6d6)
-    /// Placeholder glow colour: the brand's lamp amber (story surfaces may use amber).
-    private static let glow = Color(hex: 0xE8A73A)
+    private static let dim = Look.quietLabel
+    private static let current = Look.label
+    private static let glow = Look.lamp
+    /// How far above and below each word a tap still counts, in points.
+    private static let reach: CGFloat = 16
 }
 
 /// THE CUE'S SOUND: a placeholder that plays nothing.

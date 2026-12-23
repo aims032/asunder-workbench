@@ -13,20 +13,23 @@ struct ClarityGauge: View {
     let state: ClarityState
 
     var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                Bar(amount: state.clarity, color: Color(hex: 0xffb020))
-                Spacer()
-                Bar(amount: state.entropy, color: Color(hex: 0x8e9499))
+        HStack {
+            VStack(spacing: 4) {
+                Bar(amount: state.clarity, color: Look.lamp)
+                Text("CLR")
             }
-            Text("CLR · ENT")
-                .font(.system(size: 8, design: .monospaced))
-                .foregroundStyle(Color(hex: 0x9aa1a6))
+            Spacer(minLength: 0)
+            VStack(spacing: 4) {
+                Bar(amount: state.entropy, color: Look.metal)
+                Text("ENT")
+            }
         }
+        .font(Look.engraved)
+        .foregroundStyle(Look.quietLabel)
         .padding(8)
         .frame(width: 68)
         .frame(maxHeight: .infinity)
-        .background(Color(hex: 0x26292c), in: RoundedRectangle(cornerRadius: 6))
+        .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Clarity gauge")
         .accessibilityValue("Clarity \(Int((state.clarity * 100).rounded())) percent. "
@@ -46,7 +49,7 @@ struct ClarityGauge: View {
                 }
             }
             .frame(width: 10)
-            .background(Color(hex: 0x121314))
+            .background(Look.recess)
             .clipShape(RoundedRectangle(cornerRadius: 2))
         }
     }

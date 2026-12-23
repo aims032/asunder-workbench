@@ -18,8 +18,6 @@ struct TapeDeckPanel: View {
     /// Where the tape was when a drag on the wave began.
     @State private var dragFrom: Double?
 
-    private static let green = Color(hexString: ScopeTuning.xyColor)
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -27,8 +25,8 @@ struct TapeDeckPanel: View {
                 Spacer()
                 Text(status)
             }
-            .font(.system(size: 10, design: .monospaced))
-            .foregroundStyle(Color(hex: 0x8e8e93))
+            .font(Look.engraved)
+            .foregroundStyle(Look.quietLabel)
             .lineLimit(1)
 
             wave
@@ -63,7 +61,7 @@ struct TapeDeckPanel: View {
     private var wave: some View {
         GeometryReader { geo in
             Canvas { context, size in
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ScopeBeams.glass))
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Look.glass))
                 let half = model.screenSeconds / 2
                 let columns = max(1, Int(size.width))
                 let slices = TapeSound.wave(model.samples, rate: RecTuning.tapeRate,
@@ -80,12 +78,12 @@ struct TapeDeckPanel: View {
                     path.move(to: CGPoint(x: x, y: y(slice.high)))
                     path.addLine(to: CGPoint(x: x, y: y(slice.low) + 1))  // +1 so silence still draws
                 }
-                context.stroke(path, with: .color(Self.green), lineWidth: 1)
+                context.stroke(path, with: .color(Look.scopeGlow), lineWidth: 1)
 
                 var head = Path()
                 head.move(to: CGPoint(x: size.width / 2, y: 0))
                 head.addLine(to: CGPoint(x: size.width / 2, y: size.height))
-                context.stroke(head, with: .color(Color(hex: 0xffb020)), lineWidth: 1)
+                context.stroke(head, with: .color(Look.needle), lineWidth: 1)
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 2)
@@ -100,7 +98,7 @@ struct TapeDeckPanel: View {
                 }
                 .onEnded { _ in dragFrom = nil })
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: Look.faceplateCorner))
         .frame(height: 84)
         .accessibilityHidden(true)
     }
@@ -110,8 +108,8 @@ struct TapeDeckPanel: View {
         GeometryReader { geo in
             let share = model.length > 0 ? model.seconds / model.length : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(hex: 0x26292c)).frame(height: 4)
-                Capsule().fill(Color(hex: 0xffb020)).frame(width: 3, height: 14)
+                Capsule().fill(Look.recess).frame(height: 4)
+                Capsule().fill(Look.needle).frame(width: 3, height: 14)
                     .offset(x: share * (geo.size.width - 3))
             }
             .frame(maxHeight: .infinity)
@@ -126,17 +124,19 @@ struct TapeDeckPanel: View {
 
     private var keys: some View {
         HStack(spacing: 6) {
-            ScopeKey(name: "◀", value: "OLDER") { tap { model.step(-1) } }
-            ScopeKey(name: "PLAY", value: model.playing ? "STOP" : "START", lamp: model.playing ? .on : .off) {
+            BenchKey(name: "◀", value: "OLDER") { tap { model.step(-1) } }
+                .accessibilityLabel("Older recording")
+            BenchKey(name: "PLAY", value: model.playing ? "STOP" : "START", lamp: model.playing ? .on : .off) {
                 tap { model.pressPlay() }
             }
-            ScopeKey(name: "SPEED", value: Self.speedText(model.speed)) { tap { model.pressSpeed() } }
-            ScopeKey(name: "FLAG", value: model.picked?.detailFound == true ? "FOUND" : "HERE?",
+            BenchKey(name: "SPEED", value: Self.speedText(model.speed)) { tap { model.pressSpeed() } }
+            BenchKey(name: "FLAG", value: model.picked?.detailFound == true ? "FOUND" : "HERE?",
                      lamp: model.picked?.detailFound == true ? .on : .off) {
                 // The lock pulse when it's right, a soft tick when it isn't.
                 if model.pressFlag() { haptics.lock() } else { haptics.tick(strength: 0.2) }
             }
-            ScopeKey(name: "▶", value: "NEWER") { tap { model.step(1) } }
+            BenchKey(name: "▶", value: "NEWER") { tap { model.step(1) } }
+                .accessibilityLabel("Newer recording")
         }
         .fixedSize(horizontal: false, vertical: true)
         .disabled(model.picked == nil)
