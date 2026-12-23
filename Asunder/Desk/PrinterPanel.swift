@@ -22,7 +22,7 @@ struct PrinterPanel: View {
     var body: some View {
         let log = model.log
         VStack(alignment: .leading, spacing: 8) {
-            Text("PRINTER · placeholder")
+            Text("PRINTER")
                 .quietWords()
             #if DEBUG
             testButtons
@@ -49,7 +49,7 @@ struct PrinterPanel: View {
                 LiveLines(slip: live, player: player)
             } else {
                 ForEach(slip.lines.indices, id: \.self) { i in
-                    Text(slip.lines[i].text).printerLine()
+                    Text(Self.keepTogether(slip.lines[i].text)).printerLine()
                 }
             }
         }
@@ -70,14 +70,23 @@ struct PrinterPanel: View {
         String(repeating: "0", count: max(0, 3 - String(n).count)) + String(n)
     }
 
+    /// Stops a frequency from splitting across two lines: "142–143 MHz" moves
+    /// down whole. An invisible joiner goes on each side of the dash, and the
+    /// space before MHz becomes one that can't break.
+    static func keepTogether(_ line: String) -> String {
+        line.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}")
+            .replacingOccurrences(of: " MHz", with: "\u{00A0}MHz")
+    }
+
     #if DEBUG
+    /// One above the other, because the printer's column is too narrow for a row.
     private var testButtons: some View {
-        HStack(spacing: 8) {
-            testButton("TEST PRINT (no cue)") { model.receive(Self.testPrintout(transmission: 1)) }
-            testButton("TEST PRINT (cue)") {
+        VStack(spacing: 6) {
+            testButton("TEST: no cue") { model.receive(Self.testPrintout(transmission: 1)) }
+            testButton("TEST: cue") {
                 model.receive(Self.testPrintout(transmission: DeskTuning.cueFromTransmission))
             }
-            testButton("TEST PRINT (LIVE)") {
+            testButton("TEST: LIVE") {
                 let now = Date().timeIntervalSince1970
                 let standIn = Transmission.standIn
                 let slip = standIn.printout(arrivedAt: now)
@@ -90,9 +99,9 @@ struct PrinterPanel: View {
     private func testButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).quietWords()
-                .padding(.vertical, 6)
-                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: Look.touchHeight)
                 .overlay(Rectangle().stroke(Look.edge, lineWidth: 1))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -143,7 +152,7 @@ struct LiveLines: View {
                 if at == nil || tape.printedThroughSeconds >= at! {
                     VStack(alignment: .leading, spacing: 0) {
                         Text((i == nowLine ? "▸ " : "  ") + (at.map(LivePrint.stamp) ?? "")).printerSmall()
-                        Text(shown[i]).printerLine().padding(.bottom, 6)
+                        Text(PrinterPanel.keepTogether(shown[i])).printerLine().padding(.bottom, 6)
                     }
                     .contentShape(Rectangle())
                     .onTapGesture {

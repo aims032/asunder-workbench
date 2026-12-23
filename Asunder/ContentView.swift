@@ -22,7 +22,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             clockLine
-                .padding(.top, 12)
+                .padding(.top, 4)
 
             // The analyzer and scope share the room above the joystick (BenchTuning.analyzerShare).
             GeometryReader { geo in
@@ -100,7 +100,7 @@ struct ContentView: View {
                 .frame(height: 72)
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
-                .padding(.bottom, 16)
+                .padding(.bottom, 8)
         }
         .background(Look.room)
         // The radio turns on when the app opens, and comes back on if something

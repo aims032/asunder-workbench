@@ -88,6 +88,12 @@ struct AnalyzerScreen: View {
                      : "\(panel.rbwIndex != nil ? "#" : "")Res BW \(AnalyzerLabels.hz(AnalyzerLabels.bandWidthHz(panel.rbw)))")
                     .screenText(dim: true)
                 Spacer()
+                // How wide the zoom window is. Written down here, not in the
+                // window, because the window is too short to hold words and a trace.
+                if !onLine {
+                    Text("Zoom \(AnalyzerLabels.span(AnalyzerModel.zoomSpan))").screenText(dim: true)
+                    Spacer()
+                }
                 Text("Sweep \(AnalyzerLabels.seconds(sweep))").screenText(dim: true)
             }
         }
@@ -187,13 +193,6 @@ struct AnalyzerScreen: View {
                     frame.addLine(to: CGPoint(x: zoomBox.midX, y: zoomBox.maxY))
                     context.stroke(frame, with: .color(Colors.dimText), lineWidth: 1)
                 }
-            }
-
-            if !onLine && size.width > 0 {
-                Text("ZOOM \(AnalyzerLabels.span(AnalyzerModel.zoomSpan))")
-                    .font(Look.screen)
-                    .foregroundStyle(Colors.dimText)
-                    .offset(x: zoomBox.minX + 4, y: zoomBox.minY + 3)
             }
         }
     }
