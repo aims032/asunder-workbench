@@ -38,9 +38,9 @@ struct StickSwitch: View {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 6)
-            .background(Color(hex: 0x2e3134), in: RoundedRectangle(cornerRadius: 4))
+            .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedKey())
         .accessibilityLabel("Joystick switch")
         .accessibilityValue(model.target == .analyzer ? "Analyzer: the joystick tunes the dial"
                                                       : "Scope: the joystick sets clarity")
@@ -48,13 +48,10 @@ struct StickSwitch: View {
 
     private func row(_ name: String, lit: Bool) -> some View {
         HStack(spacing: 5) {
-            Circle()
-                .fill(Color(hex: 0xffb020))  // amber, like the lit keys
-                .frame(width: 6, height: 6)
-                .opacity(lit ? 1 : 0.2)
+            LampDot(brightness: lit ? 1 : 0)
             Text(name)
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(Color(hex: lit ? 0xd9d9d9 : 0x8e8e93))
+                .font(Look.engraved)
+                .foregroundStyle(lit ? Look.label : Look.quietLabel)
         }
     }
 }

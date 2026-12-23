@@ -18,14 +18,14 @@ struct AnalyzerScreen: View {
     /// Where the MARK key's saved markers are on the band (MarkModel.swift).
     var marks: [BandPosition] = []
 
-    /// Screen colors. Amber trace, like the bench's VU lights.
+    /// Which of the bench's colors (Look.swift) each part of the screen uses.
     enum Colors {
-        static let glass = Color(hex: 0x07090a)
-        static let grid = Color(hex: 0x2c3236)
-        static let trace = Color(hex: 0xffc23d)
-        static let marker = Color.white
-        static let text = Color(hex: 0xc9ced1)
-        static let dimText = Color(hex: 0x7d858a)
+        static let glass = Look.glass
+        static let grid = Look.hairline
+        static let trace = Look.analyzerGlow
+        static let marker = Look.needle
+        static let text = Look.label
+        static let dimText = Look.quietLabel
     }
 
     /// The spectrogram picture, remade every few frames (see SpectrogramPicture).
@@ -41,7 +41,7 @@ struct AnalyzerScreen: View {
             bottomRows
         }
         .padding(6)
-        .background(Colors.glass, in: RoundedRectangle(cornerRadius: 4))
+        .background(Colors.glass, in: RoundedRectangle(cornerRadius: Look.keyCorner))
     }
 
     // MARK: The words around the edge
@@ -191,7 +191,7 @@ struct AnalyzerScreen: View {
 
             if !onLine && size.width > 0 {
                 Text("ZOOM \(AnalyzerLabels.span(AnalyzerModel.zoomSpan))")
-                    .font(.system(size: 8, design: .monospaced))
+                    .font(Look.screen)
                     .foregroundStyle(Colors.dimText)
                     .offset(x: zoomBox.minX + 4, y: zoomBox.minY + 3)
             }
@@ -317,19 +317,8 @@ final class SpectrogramPicture {
 extension Text {
     /// The analyzer screen's lettering: small monospaced, bright or dim.
     func screenText(dim: Bool = false) -> some View {
-        self.font(.system(size: 10, design: .monospaced))
+        self.font(Look.screen)
             .foregroundStyle(dim ? AnalyzerScreen.Colors.dimText : AnalyzerScreen.Colors.text)
             .lineLimit(1)
-    }
-}
-
-extension Color {
-    /// A color from a web-style hex number: Color(hex: 0xffc23d).
-    init(hex: UInt32, opacity: Double = 1) {
-        self.init(.sRGB,
-                  red: Double((hex >> 16) & 0xff) / 255,
-                  green: Double((hex >> 8) & 0xff) / 255,
-                  blue: Double(hex & 0xff) / 255,
-                  opacity: opacity)
     }
 }

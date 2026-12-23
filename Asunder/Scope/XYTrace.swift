@@ -53,10 +53,10 @@ struct XYTrace: View {
             let spot = Wobble.path(lines).trimmedPath(from: spotStart, to: spotEnd)
             context.drawLayer { bright in
                 bright.addFilter(.blur(radius: 1))
-                bright.stroke(spot, with: .color(Color(hex: 0xeafff2)),
+                bright.stroke(spot, with: .color(Look.scopeSpot),
                               style: StrokeStyle(lineWidth: T.xyLineWidth * 2, lineCap: .round))
             }
-            context.stroke(spot, with: .color(Color(hex: 0xeafff2)),
+            context.stroke(spot, with: .color(Look.scopeSpot),
                            style: StrokeStyle(lineWidth: T.xyLineWidth * 2, lineCap: .round))
         }
     }

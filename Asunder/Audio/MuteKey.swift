@@ -44,19 +44,16 @@ struct MuteKey: View {
             onPress()
         } label: {
             HStack(spacing: 5) {
-                Circle()
-                    .fill(Color(hex: 0xffb020))  // amber, like the lit keys
-                    .frame(width: 6, height: 6)
-                    .opacity(model.muted ? 1 : 0.2)
+                LampDot(brightness: model.muted ? 1 : 0)
                 Text("MUTE")
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(Color(hex: model.muted ? 0xd9d9d9 : 0x8e8e93))
+                    .font(Look.engraved)
+                    .foregroundStyle(model.muted ? Look.label : Look.quietLabel)
             }
-            .padding(.vertical, 14)
             .padding(.horizontal, 8)
-            .background(Color(hex: 0x2e3134), in: RoundedRectangle(cornerRadius: 4))
+            .frame(minHeight: Look.touchHeight)
+            .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedKey())
         .accessibilityLabel("Mute")
         .accessibilityValue(model.muted ? "Muted" : "Sound on")
     }

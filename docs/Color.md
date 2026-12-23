@@ -14,6 +14,14 @@ Sync note: the claude.ai project's own docs may hold more detail on the Nov 7 lo
 - **Amber is back in the app**, as light: the VU lights.
 - **Album art for proper music releases** stays Evan's own drawings and photographs, outside this system. (Nov 6, unchanged.)
 
+## The app's design system (Dec 23)
+
+- **Confirmed (Dec 23): the app has its own design system.** It is separate from the black-and-white brand system, except that printouts borrow that system's paper (Foolscap), ink (Scorch) and typewriter face (Courier Prime).
+- **Its four parts (Evan: "sounds great", Dec 23):** materials and light, lettering, controls, and feel (haptics, sound and motion). Evan draws the art and Claude writes the code, from one set of names and numbers.
+- **Where it lives:** `Asunder/Look.swift` for colors and lettering, `Tuning.swift` for feel. A browsable page shows the same names. If they differ, the code wins and the page gets corrected.
+- **Proposed rules:** amber means lit; nothing is lettered smaller than 11 points; anything you tap is at least 44 points tall.
+- **Still placeholders:** every value except the paper and ink. Wood and worn paint will be Evan's pictures.
+
 ## How the art gets made
 
 - **Evan's plan (Nov 7):** he builds most of the visuals by hand, AI builds the prototype, and he adds his own embellishments so the app doesn't look AI-generated.
@@ -22,7 +30,7 @@ Sync note: the claude.ai project's own docs may hold more detail on the Nov 7 lo
 
 ## Reference instruments
 
-**Confirmed (Nov 20): the analyzer is modeled on the Keysight N9032B**, a modern swept signal analyzer: a big digital screen in a hardware chassis with hard keys and a rotary knob. Evan's words: "a hybrid between a digital and analogue interface." The screen is built in Phase 3 (dark glass, a 10 x 10 grid, an amber glowing trace, a spectrogram in amber); the chassis waits for his art. Amber for the trace and spectrogram is a placeholder in `Asunder/Analyzer/AnalyzerScreen.swift`.
+**Confirmed (Nov 20): the analyzer is modeled on the Keysight N9032B**, a modern swept signal analyzer: a big digital screen in a hardware chassis with hard keys and a rotary knob. Evan's words: "a hybrid between a digital and analogue interface." The screen is built in Phase 3 (dark glass, a 10 x 10 grid, an amber glowing trace, a spectrogram in amber); the chassis waits for his art. Amber for the trace is a placeholder in `Asunder/Look.swift`; the spectrogram's is in `Asunder/Analyzer/AnalyzerScreen.swift`.
 
 Offered Nov 12, before the N9032B was chosen: real analog gear Claude showed Evan as starting points for the analyzer. He accepted "a glowing CRT trace" as the working read then.
 
@@ -34,7 +42,9 @@ Offered Nov 12, before the N9032B was chosen: real analog gear Claude showed Eva
 
 1. Which real instruments the dial and the scope are each modeled on. (The analyzer: the Keysight N9032B, Nov 20.)
 2. Whether color from the signal (the Nov 6 rules below) has any role in the app, for example in a trace or an indicator lamp.
-3. Whether the app's hardware look joins the existing "Asunder" Design System artifact as a second surface, or gets its own system (Build Foundation §7).
+3. ~~Whether the app's hardware look joins the existing "Asunder" Design System artifact as a second surface, or gets its own system (Build Foundation §7).~~ Resolved Dec 23: its own system, sharing the paper.
+4. What the printer's lettering is modeled on. Courier Prime is the starting answer; Evan's Nov 27 notes say an ImageWriter II dot matrix, then thermal.
+5. Whether the analyzer glows amber (today's placeholder) or green (the Bess spec).
 
 ## Superseded for the app (the Nov 6 direction)
 

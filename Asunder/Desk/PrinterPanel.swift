@@ -3,8 +3,9 @@ import AsunderCore
 
 /// PLACEHOLDER printer: the roll of print-outs, newest at the top, as plain
 /// text. Tapping a slip marks it read; what tapping a LINE does is still Open.
-/// No paper look, no printing animation yet (Phase 4 / Evan's art).
-/// Slips do fade: each one is drawn fainter the more times the app has closed.
+/// The paper is a flat color for now, and there's no printing animation yet
+/// (Phase 4 / Evan's art). The ink fades: each slip's words are drawn fainter
+/// the more times the app has closed. The paper stays.
 ///
 /// THE LIVE PRINT-OUT: the slip of the transmission that's playing types
 /// itself out in step with the tape (LiveLines, below). Every other slip is
@@ -22,15 +23,14 @@ struct PrinterPanel: View {
         let log = model.log
         VStack(alignment: .leading, spacing: 8) {
             Text("PRINTER · placeholder")
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(Color(hex: 0x8e8e93))
+                .quietWords()
             #if DEBUG
             testButtons
             #endif
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if log.printouts.isEmpty {
-                        Text("nothing printed yet").printerSmall()
+                        Text("nothing printed yet").quietWords()
                     }
                     ForEach(log.newestFirst) { slip in
                         slipView(slip, log: log)
@@ -38,7 +38,7 @@ struct PrinterPanel: View {
                 }
             }
         }
-        .padding(12)
+        .padding(8)
     }
 
     private func slipView(_ slip: Printout, log: PrinterLog) -> some View {
@@ -53,11 +53,14 @@ struct PrinterPanel: View {
                 }
             }
         }
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: 0x2a2a2a)).frame(height: 1) }
-        // The fade: the whole slip gets fainter with each app close.
+        // The fade: the ink gets fainter with each app close, on paper that stays.
         .opacity(log.ink(slip.id))
+        .padding(.vertical, 8)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Look.paper)
+        // Where one slip ends and the next begins.
+        .overlay(alignment: .bottom) { Rectangle().fill(Look.ink.opacity(0.4)).frame(height: 1) }
         .contentShape(Rectangle())
         .onTapGesture { model.markRead(slip.id) }
     }
@@ -86,10 +89,10 @@ struct PrinterPanel: View {
 
     private func testButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).printerSmall()
+            Text(title).quietWords()
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
-                .overlay(Rectangle().stroke(Color(hex: 0x5c5c5c), lineWidth: 1))
+                .overlay(Rectangle().stroke(Look.edge, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -153,15 +156,20 @@ struct LiveLines: View {
 }
 
 extension Text {
-    /// The printer's small gray lettering (headers, stamps, buttons).
+    /// Quiet words around the printer, not on the paper (its name, the test buttons).
+    func quietWords() -> some View {
+        self.font(Look.engraved).foregroundStyle(Look.quietLabel)
+    }
+
+    /// Small print on the paper: a slip's header, the time stamps.
     func printerSmall() -> some View {
-        self.font(.system(size: 10, design: .monospaced)).foregroundStyle(Color(hex: 0x8e8e93))
+        self.font(Look.printStamp).foregroundStyle(Look.ink)
     }
 
     /// A printed line.
     func printerLine() -> some View {
-        self.font(.system(size: 13, design: .monospaced))
-            .foregroundStyle(Color(hex: 0xd6d6d6))
+        self.font(Look.print)
+            .foregroundStyle(Look.ink)
             .padding(.top, 4)
     }
 }

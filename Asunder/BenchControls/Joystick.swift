@@ -72,11 +72,11 @@ struct StickFace: View {
             let head = size * CGFloat(BenchTuning.stickHeadShare)
             let center = head * CGFloat(BenchTuning.stickHeadCenterShare)
             ZStack {
-                Circle().fill(Color(hex: 0x232527))
-                Circle().stroke(Color(hex: 0x5a5e62), lineWidth: 1)
-                Circle().fill(Color(hex: 0x4a4e52))
+                Circle().fill(Look.recess)
+                Circle().stroke(Look.edge, lineWidth: 1)
+                Circle().fill(Look.edge)
                     .frame(width: head, height: head)
-                    .overlay(Circle().fill(Color(hex: 0x8e9499)).frame(width: center, height: center))
+                    .overlay(Circle().fill(Look.metal).frame(width: center, height: center))
                     .offset(x: across * travel, y: -up * travel)
             }
         }
@@ -95,13 +95,10 @@ struct LockLamp: View {
     var body: some View {
         let glow = status.stage == .locked ? 0.35 + 0.65 * status.hold : 0
         HStack(spacing: 5) {
-            Circle()
-                .fill(Color(hex: 0xffb020))  // amber, like the lit keys
-                .frame(width: 9, height: 9)
-                .opacity(0.15 + 0.85 * glow)
+            LampDot(brightness: glow)
             Text("LOCK")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(Color(hex: 0xd9d9d9))
+                .font(Look.engraved)
+                .foregroundStyle(Look.label)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Lock lamp")

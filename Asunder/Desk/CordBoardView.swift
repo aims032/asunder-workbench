@@ -178,8 +178,8 @@ private struct CordBoardSurface: View {
 
     private func label(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 9, design: .monospaced))
-            .foregroundStyle(Color(hex: 0x8e8e93))
+            .font(Look.engraved)
+            .foregroundStyle(Look.quietLabel)
             .multilineTextAlignment(.center)
     }
 }
@@ -194,16 +194,16 @@ private struct BoardPicture: View {
         Canvas { context, _ in
             for jack in 0..<g.jackCount {
                 let ring = Self.circle(g.jackX(jack), g.jackY(jack), g.jackRadius)
-                context.fill(ring, with: .color(Color(hex: 0x161616)))
-                context.stroke(ring, with: .color(Color(hex: 0x5c5c5c)), lineWidth: 1.5)
+                context.fill(ring, with: .color(Look.recess))
+                context.stroke(ring, with: .color(Look.edge), lineWidth: 1.5)
             }
             for cord in 0..<g.cords {
                 context.fill(Self.circle(g.homeX(cord: cord), g.homeY, g.jackRadius * 0.7),
-                             with: .color(Color(hex: 0x2a2a2a)))
+                             with: .color(Look.key))
             }
             if let hover {
                 context.stroke(Self.circle(g.jackX(hover), g.jackY(hover), g.jackRadius + 3),
-                               with: .color(Color(hex: 0xd6d6d6)), lineWidth: 2)
+                               with: .color(Look.needle), lineWidth: 2)
             }
         }
         .allowsHitTesting(false)
@@ -223,10 +223,10 @@ private struct CordPicture: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             CordShape(g: g, homeX: g.homeX(cord: cord), plug: plug)
-                .stroke(Color(hex: 0x8e8e93), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            Circle().fill(Color(hex: 0xd6d6d6))
+                .stroke(Look.metal, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            Circle().fill(Look.metal)
                 .frame(width: g.jackRadius * 1.6, height: g.jackRadius * 1.6)
-                .overlay(Circle().fill(Color(hex: 0x3a3a3a)).frame(width: g.jackRadius * 0.6))
+                .overlay(Circle().fill(Look.recess).frame(width: g.jackRadius * 0.6))
                 .position(plug)
         }
         .allowsHitTesting(false)

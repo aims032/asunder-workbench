@@ -468,8 +468,9 @@ public enum DeskTuning {
     /// The faintest the ink gets before a slip disappears, from 0 (invisible)
     /// to 1 (never fades). It's a floor so that a nearly-gone slip can still be
     /// read by someone with low vision. Lower = ghostlier, harder to read.
-    /// (Proposed by Claude; Evan to tune by eye.)
-    public static let fadeFloor: Double = 0.45
+    /// (Proposed by Claude; Evan to tune by eye. It was 0.45 when print was light
+    /// on black. Brown ink on paper needs 0.75 to stay easy to read.)
+    public static let fadeFloor: Double = 0.75
 
     // MARK: The "new print-out" cue
 

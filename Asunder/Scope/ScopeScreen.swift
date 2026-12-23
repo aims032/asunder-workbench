@@ -56,14 +56,14 @@ struct ScopeScreen: View {
             }
 
             Text("SCOPE · \(closer.map(TuningIn.dialLabel) ?? model.line?.uppercased() ?? "NO LINE")")
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Color(hex: 0x7d858a))
+                .font(Look.screen)
+                .foregroundStyle(Look.quietLabel)
                 .padding(.leading, 10)
                 .padding(.top, 6)
                 .allowsHitTesting(false)
         }
-        .background(Color(hex: 0x050605))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background(Look.glass)
+        .clipShape(RoundedRectangle(cornerRadius: Look.tubeCorner))
         .contentShape(Rectangle())
         .onLongPressGesture { model.startPreview() }
         .onChange(of: picture, initial: true) { _, picture in
