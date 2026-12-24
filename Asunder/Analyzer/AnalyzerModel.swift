@@ -26,6 +26,9 @@ final class AnalyzerModel {
     /// The same, for the zoom window's trace.
     private(set) var zoomNudge: Double = 0
 
+    /// Where the panel's keys are set. Kept here, not in the panel, so they're
+    /// still set the same when the analyzer comes back out of the drawer.
+    var keys = AnalyzerPanelState()
     /// What the sweep should use. Written from the panel.
     var settings: AnalyzerSettings
     /// BAND or LINE. Written from the panel's INPUT key.

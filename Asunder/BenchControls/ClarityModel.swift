@@ -34,6 +34,11 @@ final class ClarityModel {
     /// Bench.swift writes it. On the DESK page you aren't looking at the scope, so that
     /// counts as looking elsewhere and ENTROPY can fall.
     @ObservationIgnored var scopeOnScreen = true
+    /// Whether you're at the bench with the scope put away in the drawer. There's
+    /// nothing to see her on then, so FOCUS lets go and CLARITY can't be built.
+    /// (On the DESK page FOCUS keeps hold, so a transmission can play on and print.)
+    /// Bench.swift writes it.
+    var scopeInDrawer = false
 
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private var last = Date()
@@ -66,8 +71,9 @@ final class ClarityModel {
 
     deinit { timer?.invalidate() }
 
-    /// Whether the dial is locked on a transmission.
-    var locked: Bool { tuneIn.status.stage == .locked }
+    /// Whether there's a signal to observe: the dial is locked on a transmission,
+    /// and there's a scope to see it on.
+    var locked: Bool { tuneIn.status.stage == .locked && !scopeInDrawer }
     /// Whether pressing FOCUS now would catch the signal.
     var canFocus: Bool { state.canFocus(locked: locked) }
 

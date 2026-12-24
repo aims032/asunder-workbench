@@ -15,7 +15,14 @@ struct Screens: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageSwitch(page: $page, printer: bench.printer)
+            ZStack {
+                // Only hidden while the rack is open, because it also listens for the printer's cue.
+                PageSwitch(page: $page, printer: bench.printer)
+                    .opacity(bench.rack.isOpen ? 0 : 1)
+                    .allowsHitTesting(!bench.rack.isOpen)
+                    .accessibilityHidden(bench.rack.isOpen)
+                if bench.rack.isOpen { RackBar(model: bench.rack) }
+            }
             ZStack {
                 ContentView(bench: bench, drawsScope: page != .comb)
                     .opacity(page == .bench ? 1 : 0)
