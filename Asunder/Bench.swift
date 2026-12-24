@@ -37,7 +37,7 @@ final class Bench {
 
     /// Where the dial sits when the app opens: mid-band.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
-    static let dialStart = 0.5
+    static let dialStart = 181.46 / 270
 
     init() {
         // Each part is made in a local first, because the later parts need the

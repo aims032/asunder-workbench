@@ -8,14 +8,14 @@ import AsunderCore
 /// CombTuning.
 @Observable
 final class CombModel {
-    private(set) var comb = Comb()
+    private(set) var comb = Comb(spanMHz: 1)
     /// A second analyzer, always on the band, sweeping only while the page shows.
     let analyzer: AnalyzerModel
     @ObservationIgnored private let dial: DialModel
 
     init(dial: DialModel, start: BandPosition) {
         self.dial = dial
-        analyzer = AnalyzerModel(settings: Comb().sweepSettings, start: start, hasZoom: false,
+        analyzer = AnalyzerModel(settings: Comb(spanMHz: 1).sweepSettings, start: start, hasZoom: false,
                                  needle: { dial.needle })
         analyzer.isRunning = false
     }

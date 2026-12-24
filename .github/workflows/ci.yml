@@ -24,7 +24,7 @@ jobs:
 
   ios-build:
     if: github.event_name != 'push'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Show Xcode version
@@ -43,3 +43,18 @@ jobs:
         run: |
           plist=build/Build/Products/Debug-iphonesimulator/Asunder.app/Info.plist
           plutil -extract UIBackgroundModes json -o - "$plist" | tee /dev/stderr | grep -q '"audio"'
+      - name: TEMPORARY screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/Asunder.app
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID $APP
+          BUNDLE=$(plutil -extract CFBundleIdentifier raw $APP/Info.plist)
+          for P in comb bench; do
+            SIMCTL_CHILD_SHOT=$P xcrun simctl launch --terminate-running-process $ID $BUNDLE
+            sleep 25
+            xcrun simctl io $ID screenshot $P.png
+            sips -Z 1300 -s format jpeg -s formatOptions 55 $P.png --out $P.jpg
+            base64 -i $P.jpg | tr -d '\n' | fold -w 3900 > $P.txt; echo >> $P.txt
+            i=100; while read -r L; do [ -n "$L" ] && echo "::notice title=$P-$i::$L"; i=$((i+1)); done < $P.txt | head -40
+          done
