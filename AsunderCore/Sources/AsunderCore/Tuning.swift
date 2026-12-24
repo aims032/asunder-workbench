@@ -636,9 +636,11 @@ public enum TuneInTuning {
     public static let zoomTopDropDb: Double = 15
     public static let zoomRangeDb: Double = 62
 
-    /// How much of the screen's width and of the trace's height the window takes, 0 to 1.
+    /// How big the window is, 0 to 1: a share of the glass's width, and of its
+    /// lower half (the spectrogram). Taller = easier to read, but it covers
+    /// more of the spectrogram. Above about 0.9 it touches the main trace.
     public static let zoomWidthShare: Double = 0.4
-    public static let zoomHeightShare: Double = 0.42
+    public static let zoomHeightShare: Double = 0.85
 
     // MARK: How close counts
 

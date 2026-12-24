@@ -110,7 +110,7 @@ struct AnalyzerScreen: View {
         }
         let spectroTop = panel.view == .split ? traceHeight : 0
         let spectroHeight = size.height - traceHeight
-        let zoomBox = Self.zoomBox(size: size, traceHeight: traceHeight)
+        let zoomBox = Self.zoomBox(size: size)
 
         return ZStack(alignment: .topLeading) {
             Canvas { context, _ in
@@ -171,7 +171,8 @@ struct AnalyzerScreen: View {
                     }
                 }
 
-                // THE ZOOM WINDOW (always on, BAND only): a box in the top right corner
+                // THE ZOOM WINDOW (always on, BAND only): a box in the lower right corner,
+                // over the black of the spectrogram so the main trace stays clear of it,
                 // with its own trace of just the few notches around the dial. It has its
                 // own, magnified level scale. See TuneInTuning.zoomNotches.
                 if !onLine && size.width > 0 {
@@ -248,11 +249,13 @@ struct AnalyzerScreen: View {
         return path
     }
 
-    /// Where the zoom window sits: top right, its size a share of the trace's part.
-    static func zoomBox(size: CGSize, traceHeight: CGFloat) -> CGRect {
-        let base = traceHeight > 0 ? traceHeight : size.height / 2
+    /// Where the zoom window sits: lower right (Evan, Dec 23). In Split view the
+    /// lower half of the glass is the spectrogram, so the window fits inside it.
+    static func zoomBox(size: CGSize) -> CGRect {
+        let gap: CGFloat = 3  // between the window and the edges of the glass
         let width = size.width * TuneInTuning.zoomWidthShare
-        return CGRect(x: size.width - width - 4, y: 4, width: width, height: base * TuneInTuning.zoomHeightShare)
+        let height = size.height / 2 * TuneInTuning.zoomHeightShare
+        return CGRect(x: size.width - width - gap, y: size.height - height - gap, width: width, height: height)
     }
 }
 
