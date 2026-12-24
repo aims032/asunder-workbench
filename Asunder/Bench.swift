@@ -117,6 +117,7 @@ final class Bench {
         analyzer.isRunning = page != .comb && rack.rack.size(of: .analyzer) != nil
         // On the desk, or with the scope in the drawer, you aren't looking at the
         // scope, so ENTROPY falls. (COMB always has its scope.)
+        clarity.scopeInDrawer = page == .bench && rack.rack.size(of: .scope) == nil
         clarity.scopeOnScreen = page == .comb || (page == .bench && rack.rack.size(of: .scope) != nil)
         // Whatever the joystick was doing stops if it was just put away.
         if rack.rack.size(of: .stick) == nil { letGoOfStick() }

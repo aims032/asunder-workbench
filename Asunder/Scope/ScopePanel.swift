@@ -185,6 +185,7 @@ struct ScopePanel: View {
         if clarity.state.held { return "HELD" }
         if clarity.canFocus { return "READY" }
         // What's missing: a locked signal, the joystick switched to SCOPE, or enough CLARITY.
+        if clarity.scopeInDrawer { return "NO SCOPE" }
         if !clarity.locked { return "NO LOCK" }
         return stickSwitch.target == .scope ? "HOLD UP" : "SET SCOPE"
     }
