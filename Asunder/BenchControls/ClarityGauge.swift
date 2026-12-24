@@ -27,7 +27,7 @@ struct ClarityGauge: View {
         .font(Look.engraved)
         .foregroundStyle(Look.quietLabel)
         .padding(8)
-        .frame(width: 68)
+        .frame(width: 62)
         .frame(maxHeight: .infinity)
         .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         .accessibilityElement(children: .ignore)

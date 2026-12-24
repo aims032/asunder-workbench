@@ -110,7 +110,7 @@ struct AnalyzerScreen: View {
         }
         let spectroTop = panel.view == .split ? traceHeight : 0
         let spectroHeight = size.height - traceHeight
-        let zoomBox = Self.zoomBox(size: size, traceHeight: traceHeight)
+        let zoomBox = Self.zoomBox(size: size)
 
         return ZStack(alignment: .topLeading) {
             Canvas { context, _ in
@@ -132,6 +132,20 @@ struct AnalyzerScreen: View {
                 context.stroke(Self.grid(width: size.width, traceHeight: traceHeight),
                                with: .color(Colors.grid), lineWidth: 1)
 
+                // THE MARKERS: a thin upright line for each one the MARK key has
+                // put down. Each stays on its frequency while the trace slides under
+                // the dial. Off the edge of the screen it isn't drawn. Drawn faint and
+                // before the trace, so a signal always shows in front of its own marker.
+                if !onLine {
+                    for mark in marks {
+                        let across = 0.5 + model.readoutNeedle.distance(to: mark) / panel.span
+                        if across >= 0 && across <= 1 {
+                            context.fill(Path(CGRect(x: across * size.width, y: 0, width: AnalyzerTuning.markWidth, height: size.height)),
+                                         with: .color(Colors.marker.opacity(AnalyzerTuning.markOpacity)))
+                        }
+                    }
+                }
+
                 let tracePath = Self.tracePath(trace, nudge: model.nudge, box: CGRect(x: 0, y: 0, width: size.width, height: traceHeight)) {
                     Self.depth(db: $0, referenceDb: reference)
                 }
@@ -143,12 +157,14 @@ struct AnalyzerScreen: View {
                 }
                 context.stroke(tracePath, with: .color(Colors.trace), lineWidth: 1.2)
 
-                // The marker: a diamond on the trace where the dial is (the middle).
+                // The marker: a diamond where the dial is (the middle), standing with
+                // its tip on the trace so it doesn't cover the signal.
                 let middle = (trace.points - 1) / 2
                 if trace.counts[middle] > 0 && traceHeight > 0 {
                     let x = size.width / 2
-                    let y = Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight
                     let r = 5.0
+                    // Its center: one tip above the trace, but never off the top of the glass.
+                    let y = max(r, Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight - r)
                     var diamond = Path()
                     diamond.move(to: CGPoint(x: x, y: y - r))
                     diamond.addLine(to: CGPoint(x: x + r, y: y))
@@ -158,20 +174,8 @@ struct AnalyzerScreen: View {
                     context.fill(diamond, with: .color(Colors.marker))
                 }
 
-                // THE MARKERS: a thin upright line for each one the MARK key has
-                // put down. Each stays on its frequency while the trace slides under
-                // the dial. Off the edge of the screen it isn't drawn.
-                if !onLine {
-                    for mark in marks {
-                        let across = 0.5 + model.readoutNeedle.distance(to: mark) / panel.span
-                        if across >= 0 && across <= 1 {
-                            context.fill(Path(CGRect(x: across * size.width, y: 0, width: 1.5, height: size.height)),
-                                         with: .color(Colors.marker.opacity(0.7)))
-                        }
-                    }
-                }
-
-                // THE ZOOM WINDOW (always on, BAND only): a box in the top right corner
+                // THE ZOOM WINDOW (always on, BAND only): a box in the lower right corner,
+                // over the black of the spectrogram so the main trace stays clear of it,
                 // with its own trace of just the few notches around the dial. It has its
                 // own, magnified level scale. See TuneInTuning.zoomNotches.
                 if !onLine && size.width > 0 {
@@ -248,11 +252,13 @@ struct AnalyzerScreen: View {
         return path
     }
 
-    /// Where the zoom window sits: top right, its size a share of the trace's part.
-    static func zoomBox(size: CGSize, traceHeight: CGFloat) -> CGRect {
-        let base = traceHeight > 0 ? traceHeight : size.height / 2
+    /// Where the zoom window sits: lower right (Evan, Dec 23). In Split view the
+    /// lower half of the glass is the spectrogram, so the window fits inside it.
+    static func zoomBox(size: CGSize) -> CGRect {
+        let gap: CGFloat = 3  // between the window and the edges of the glass
         let width = size.width * TuneInTuning.zoomWidthShare
-        return CGRect(x: size.width - width - 4, y: 4, width: width, height: base * TuneInTuning.zoomHeightShare)
+        let height = size.height / 2 * TuneInTuning.zoomHeightShare
+        return CGRect(x: size.width - width - gap, y: size.height - height - gap, width: width, height: height)
     }
 }
 

@@ -1,10 +1,11 @@
 import SwiftUI
 import AsunderCore
 
-/// THE SCOPE, WHOLE: its screen, its four keys and the CLARITY gauge.
+/// THE SCOPE, WHOLE: its screen, its four keys and the CLARITY gauge, with the
+/// joystick beside them (Evan, Dec 23).
 ///
 /// HOW THE CONTROLS FIT (wireframe, Dec 20): four keys in two rows, with the
-/// gauge to their right.
+/// gauge to their right and the joystick after that.
 ///   CH 1    how tall our side's wave is drawn (Volts/div, channel 1).
 ///   CH 2    the same for her side (channel 2).
 ///   FOCUS   locks onto the signal once it's clear, so CLARITY stays up
@@ -29,6 +30,8 @@ struct ScopePanel: View {
     /// The joystick's switch, so FOCUS can say when the stick is on the other instrument.
     let stickSwitch: StickSwitchModel
     let haptics: Haptics
+    /// Made by the bench, which decides what it works. Here it's only given a place.
+    let joystick: Joystick
 
     @State private var keys = ScopePanelState.initial()
 
@@ -50,29 +53,33 @@ struct ScopePanel: View {
     var body: some View {
         VStack(spacing: 8) {
             ScopeScreen(model: model, panel: panel)
-            HStack(alignment: .top, spacing: 8) {
-                // Two keys to a row.
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)],
-                          spacing: 6) {
-                    ForEach(ScopePanelState.keys, id: \.self) { knob in
-                        BenchKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
-                            haptics.tick(strength: 0.4)
-                            keys = keys.tapping(knob)
+            HStack(spacing: 8) {
+                // Two keys to a row, stretched to the joystick's height.
+                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                    GridRow {
+                        ForEach(ScopePanelState.keys, id: \.self) { knob in
+                            BenchKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
+                                haptics.tick(strength: 0.4)
+                                keys = keys.tapping(knob)
+                            }
+                            .accessibilityLabel(Self.knobSpoken(knob))
+                            .accessibilityValue(keys.label(of: knob))
                         }
-                        .accessibilityLabel(Self.knobSpoken(knob))
-                        .accessibilityValue(keys.label(of: knob))
                     }
-                    BenchKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
-                        // The lock pulse when it catches the signal, a soft tick when it doesn't.
-                        if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
-                    }
-                    BenchKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
-                        haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
+                    GridRow {
+                        BenchKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
+                            // The lock pulse when it catches the signal, a soft tick when it doesn't.
+                            if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
+                        }
+                        BenchKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
+                            haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
+                        }
                     }
                 }
                 ClarityGauge(state: clarity.state)
+                joystick
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: joystick.size)
         }
         .padding(8)
         .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))

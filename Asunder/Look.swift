@@ -49,6 +49,8 @@ enum Look {
     static let scopeGlow = Color(hexString: ScopeTuning.xyColor)
     /// The brightest point of the scope's beam.
     static let scopeSpot = Color(hex: 0xeafff2)
+    /// The lit digits in the frequency window. Amber, like the lamps.
+    static let readoutGlow = lamp
     /// The white pointer: where you are on the band, or where a plug will land.
     static let needle = Color(hex: 0xffffff)
 
@@ -63,9 +65,9 @@ enum Look {
 
     // MARK: Lettering
 
-    /// The big frequency number, and the unit beside it.
-    static let readout = Font.system(size: 40, weight: .light, design: .monospaced)
-    static let readoutUnit = Font.system(size: 20, weight: .light, design: .monospaced)
+    /// How tall the digits in the frequency window are, in points. They're drawn,
+    /// not lettered in a font (Dial/ReadoutWindow.swift).
+    static let digitHeight: CGFloat = 30
     /// Names and settings on keys, switches, lamps and gauges.
     static let engraved = Font.system(size: 11, design: .monospaced)
     /// Numbers and words on the glass of a screen, and on the band's scales.
@@ -91,6 +93,10 @@ enum Look {
 
     /// How bright a lamp looks when it's off (0 = invisible, 1 = lit).
     static let lampOff = 0.15
+    /// How visible a digit's unlit bars are (0 = invisible, 1 = as bright as lit),
+    /// and how strong the glow around the lit ones is (0 = none).
+    static let digitUnlit = 0.08
+    static let digitGlow = 0.6
     /// How much a key darkens while your finger is on it (0 = not at all, 1 = black).
     static let pressedDarken = 0.25
 }

@@ -319,6 +319,12 @@ public enum AnalyzerTuning {
     /// bigger = the floor's texture shows.
     public static let spectrogramRangeDb: Double = 50
 
+    /// The upright line each saved marker leaves on the screen: how wide, in
+    /// points, and how visible, 0 to 1. It was 1.5 and 0.7, which hid a signal
+    /// behind its own marker (Evan, Dec 23). 0 opacity = no line.
+    public static let markWidth: Double = 1
+    public static let markOpacity: Double = 0.3
+
     // MARK: Span and RBW
 
     /// The spans the knob steps through, widest first. 1 = the whole band.
@@ -636,9 +642,11 @@ public enum TuneInTuning {
     public static let zoomTopDropDb: Double = 15
     public static let zoomRangeDb: Double = 62
 
-    /// How much of the screen's width and of the trace's height the window takes, 0 to 1.
+    /// How big the window is, 0 to 1: a share of the glass's width, and of its
+    /// lower half (the spectrogram). Taller = easier to read, but it covers
+    /// more of the spectrogram. Above about 0.9 it touches the main trace.
     public static let zoomWidthShare: Double = 0.4
-    public static let zoomHeightShare: Double = 0.42
+    public static let zoomHeightShare: Double = 0.85
 
     // MARK: How close counts
 
@@ -993,7 +1001,7 @@ public enum BenchTuning {
 
     /// How big the joystick is on the bench, in screen points across. 112 is
     /// about a thumb and a half (it was 68, which Evan found too small to
-    /// feel good). Bigger = easier to hold, and the instruments above get shorter.
+    /// feel good). Bigger = easier to hold, and the two screens get shorter.
     public static let joystickSize: Double = 112
 
     /// How far the thumb moves from where it came down to reach a full push,
@@ -1018,10 +1026,15 @@ public enum BenchTuning {
     /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
     public static let stickEdgeTapStrength: Double = 0.5
 
-    /// How much of the room above the joystick the analyzer gets, 0 to 1; the
-    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
-    /// room came out of the analyzer, as Evan asked).
-    public static let analyzerShare: Double = 0.5
+    /// How tall the wheel under your thumb is, in screen points. It was 72;
+    /// Evan asked for a smaller dial and a bigger scope (Dec 24). Smaller =
+    /// more room for the two screens. Under 44 a thumb starts to miss it.
+    public static let wheelHeight: Double = 54
+
+    /// How much of the room above the frequency window the analyzer gets, 0 to 1; the
+    /// scope gets the rest. The two were equal (0.5) until the smaller wheel
+    /// and digits freed some height, which all went to the scope (Evan, Dec 24).
+    public static let analyzerShare: Double = 0.475
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08

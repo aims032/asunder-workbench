@@ -2,7 +2,7 @@ import SwiftUI
 import AsunderCore
 
 /// THE JOYSTICK (wireframe, Dec 20): one stick in place of the two round knobs.
-/// The switch beside it (StickSwitch.swift) picks which instrument it works:
+/// The ANLZ / SCOPE switch below it (StickSwitch.swift) picks which instrument it works:
 ///   - ANLZ: left/right tunes the dial (the dial reads `stickAcross`; DialModel.swift).
 ///   - SCOPE: up/down builds CLARITY on the scope (ClarityModel.swift reads `stickUp`).
 ///
@@ -83,8 +83,7 @@ struct StickFace: View {
     }
 }
 
-/// Placeholder LOCK lamp, beside the readout (moved there from the analyzer's
-/// keys by the Dec 20 wireframe). Dark until the dial is locked on a
+/// Placeholder LOCK lamp, in the frequency window (Dial/ReadoutWindow.swift). Dark until the dial is locked on a
 /// transmission, then it brightens over the hold (TuneInTuning.lockHoldSeconds)
 /// and stays fully lit once Bess has printed it. It says nothing about how
 /// close you are before that: finding it is your job, the analyzer's picture
