@@ -1169,6 +1169,28 @@ public enum CombTuning {
     /// spans they slide past under your finger. Bigger = easier to catch one by luck.
     public static let thinCatchSpanMHz: Double = 2
 
+    // THE HINT (Evan, Dec 24: thin signals "should be able to be felt on the main
+    // screen"): a soft swell in the hand as the dial goes by one it can't land on.
+
+    /// How close the dial has to come to a thin signal to feel it, in the wheel's
+    /// notches (a notch is about 0.12 MHz). Bigger = easier to feel, but it tells
+    /// you less about where it is, so there's more left to search in COMB.
+    public static let hintReachNotches: Double = 1
+
+    /// How strong the swell is, 0 to 1. 0 = no hint.
+    public static let hintIntensity: Float = 0.4
+
+    /// How crisp it is, 0 to 1. Low = a dull rumble from far off, so it can't be
+    /// mistaken for a tick or a marker's tap.
+    public static let hintSharpness: Float = 0.05
+
+    /// How long it lasts, in seconds. Much longer than a tick, which is an instant.
+    public static let hintSeconds: Double = 0.18
+
+    /// How loud the hint's sound is, 0 to 1, once there's a ThinHint.wav
+    /// (Asunder/Audio/HintSound.swift). 1 = as loud as the file was made.
+    public static let hintVolume: Float = 0.7
+
     /// The furthest a signal pulls the needle onto itself here, in MHz. 0.03 is
     /// three teeth at the 1 MHz span. Bigger = less careful aiming needed.
     public static let snapReachMHz: Double = 0.03

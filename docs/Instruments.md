@@ -57,7 +57,8 @@ Decisions from Dec 21 (Evan's note in the Figma wireframe). Newest wins.
 Decisions from Dec 24 (a roomier bench). Newest wins.
 29. **Confirmed (Dec 24):** **A page for hunting signals more precisely**, with only the joystick, the analyzer and the scope. The dial isn't on it, so the frequency and LOCK are large in the analyzer, and the frequency has another decimal. COMB is a working name (Evan's first thoughts were "Precise? Comb?"). (§4)
    - *Why signals got thinner (Claude, Dec 24):* another decimal alone makes no room to hide anything. How wide a signal is does. About 770 of today's signals (0.35 MHz wide) fit side by side; at 0.03 MHz, about 9,000.
-   - *Proposed, built (Claude, Dec 24):* **thin signals** can only be landed on from COMB, at a span of 2 MHz or less. Once landed on, one stays caught on every page until you tune away. The test signal at 211.46 MHz is a placeholder.
+   - **Confirmed (Dec 24):** **thin signals can be felt on the bench, but finding one takes COMB.** In Evan's words, "they should be able to be felt on the main screen but further searching would be needed to find it by using the comb feature."
+   - *As built, placeholders (Claude, Dec 24):* "felt" is a soft, dull swell in the hand as the wheel goes by, within about 0.12 MHz (`hintReachNotches`, `hintIntensity`). Evan (Dec 24) wants "either a soft buzz or some sort of audio cue which I will make myself": the buzz is in, and a file named `ThinHint.wav` in `Asunder/Audio` plays with it. **Open:** buzz, sound, or both. You land on it in COMB, at a span of 2 MHz or less. Once landed on, one stays caught on every page until you tune away. The test signal at 211.46 MHz is a placeholder.
 30. **Confirmed (Dec 24):** **The bench is the Physicist's, and the user happens upon it**, the way the protagonist of House of Leaves happens upon Navidson's manuscript. Moving parts around is bolting gear into their rack. Not built yet; screens are in Figma ("Roomier bench").
 
 ---

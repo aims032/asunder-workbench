@@ -6,6 +6,7 @@ import AsunderCore
 /// The live dial: owns the physics and runs it every frame. Each frame it
 ///   - tells the radio where it's tuned,
 ///   - plays the lock pulse when the wheel arrives on the Carrier or a transmission,
+///   - gives a soft swell when it goes by a thin signal it can't land on,
 ///   - plays a haptic tick when the wheel passes any other notch.
 /// Touching it also turns the radio on, if it was off.
 /// Views read `needle` and `wheelDetents` from here and redraw automatically
@@ -28,6 +29,8 @@ final class DialModel {
     /// detector for the subtle tap when the dial passes over one.
     @ObservationIgnored var marks = BandMarks()
     @ObservationIgnored private var markCue = LockDetector()
+    /// Notices a thin signal going by, for the hint (AsunderCore/Comb.swift).
+    @ObservationIgnored private var thinHint = ThinHint()
 
     /// `start` is where the dial sits when the app opens.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8);
@@ -185,6 +188,15 @@ final class DialModel {
             haptics.lock()
         }
 
+        // THE HINT: going by a thin signal the dial can't land on from here gives a
+        // soft swell. "Something's here": COMB is where you find it.
+        let thinWentBy = thinHint.update(notchesAway: ThinHint.notchesAway(dial: physics.band, now: now, clock: clock))
+        let hinted = thinWentBy && !Comb.canCatch(.thin, comb: comb) && caughtId == nil
+        if hinted {
+            haptics.hint()
+            audio.playHint()  // Evan's own sound, once there is one (Audio/HintSound.swift)
+        }
+
         // Remember what it's locked on, so a thin one stays caught off the COMB page.
         let caught = nearest.flatMap { TuningIn.stage($0, dial: physics.band) == .locked ? $0.id : nil }
         if caught != caughtId {
@@ -212,7 +224,7 @@ final class DialModel {
             let onSignalNotch = nearest.map {
                 abs(physics.band.distance(to: TuningIn.position(of: $0))) <= halfNotch
             } ?? false
-            if !onCarrierNotch && !onSignalNotch { playTick() }
+            if !onCarrierNotch && !onSignalNotch && !hinted { playTick() }
         }
 
         if physics.isAtRest && !stickHolding { ticker.stop() }

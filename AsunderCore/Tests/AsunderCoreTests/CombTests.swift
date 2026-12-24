@@ -191,6 +191,35 @@ final class CombTests: XCTestCase {
         XCTAssertEqual(TuningIn.dialLabel(wide), "142.3 MHz")
     }
 
+    // MARK: The hint on the bench
+
+    func testTheWheelFeelsAThinSignalGoByOnce() {
+        var hint = ThinHint()
+        // Rolling a notch at a time, from either side, never landing dead on it.
+        for direction in [1.0, -1.0] {
+            var swells = 0
+            for step in stride(from: -10.4, through: 10.6, by: 1) {
+                let dial = spot.moved(by: direction * step * Tuning.detentSpacing)
+                if hint.update(notchesAway: ThinHint.notchesAway(dial: dial, now: 0, clock: clock)) { swells += 1 }
+            }
+            XCTAssertEqual(swells, 1)
+        }
+    }
+
+    func testAFastSpinStillFeelsIt() {
+        var hint = ThinHint()
+        XCTAssertFalse(hint.update(notchesAway: -20))
+        XCTAssertTrue(hint.update(notchesAway: 15))
+        XCTAssertFalse(hint.update(notchesAway: 50))
+    }
+
+    func testNoHintFromTheFarSideOfTheLoop() {
+        var hint = ThinHint()
+        XCTAssertFalse(hint.update(notchesAway: 1149))
+        XCTAssertFalse(hint.update(notchesAway: -1149))
+        XCTAssertFalse(hint.update(notchesAway: nil))
+    }
+
     // MARK: Markers
 
     func testMarkersCanSitCloserTogetherThanOnTheBench() {

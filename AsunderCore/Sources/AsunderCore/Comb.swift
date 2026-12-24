@@ -15,6 +15,8 @@ import Foundation
 //     0.01 MHz, and you feel one tick per tooth.
 //   - You can only land on a thin signal once you've closed in on it
 //     (CombTuning.thinCatchSpanMHz).
+//   - Anywhere else, the dial only feels it go by: a soft swell in the hand that
+//     says "something's here" (ThinHint, below). COMB is where you find it.
 //   - Once you've landed on one it stays caught, on any page, until you tune away.
 //
 // No drawing here. The feel numbers are CombTuning in Tuning.swift.
@@ -131,4 +133,49 @@ public struct Comb: Equatable {
     }
 
     private static func share(ofMHz mhz: Double) -> Double { mhz * 1e6 / VHFBandDisplay().widthHz }
+}
+
+/// Notices the dial going by a thin signal, so the phone can give its soft swell.
+/// Once per visit: move well away and come back to feel it again.
+public struct ThinHint {
+    /// True from the swell until the dial has moved away.
+    private var isNear = false
+    /// Last frame's distance, to notice a spin that jumps right over the signal.
+    private var previous: Double?
+
+    public init() {}
+
+    /// How far the nearest thin signal on the band is, in the wheel's notches
+    /// (negative on one side of it), or nil if there are none.
+    public static func notchesAway(dial: BandPosition, now: Double, clock: AsunderClock,
+                                   schedule: [ScheduledTransmission] = transmissionSchedule) -> Double? {
+        TuningIn.nearest(dial: dial, now: now, clock: clock, schedule: schedule) { $0.width == .thin }
+            .map { TuningIn.detentsAway(schedule[$0], dial: dial) }
+    }
+
+    /// Give it that distance once a frame. True on the frame the swell should play.
+    public mutating func update(notchesAway: Double?) -> Bool {
+        defer { previous = notchesAway }
+        guard let away = notchesAway else {
+            isNear = false
+            return false
+        }
+        let reach = CombTuning.hintReachNotches
+        // Twice as far to leave as to arrive, so a wobble at the edge isn't two swells.
+        if isNear {
+            if abs(away) > reach * 2 { isNear = false }
+            return false
+        }
+        // A change of sign means it was jumped over, unless the jump is huge: that's
+        // the far side of the loop, or a different signal becoming the nearest.
+        let jumpedOver = previous.map {
+            ($0 < 0) != (away < 0) && abs($0 - away) < Self.biggestJump
+        } ?? false
+        guard abs(away) <= reach || jumpedOver else { return false }
+        isNear = abs(away) <= reach * 2
+        return true
+    }
+
+    /// More notches than the fastest flick covers in one frame.
+    private static let biggestJump = 60.0
 }

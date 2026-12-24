@@ -1,11 +1,12 @@
 import CoreHaptics
 import AsunderCore
 
-/// The phone's vibration motor, used for two feels:
+/// The phone's vibration motor, used for three feels:
 ///   tick(strength:)  a short click each time the wheel passes a notch
 ///   lock()           a rounder, longer pulse when you're centered on a feature
+///   hint()           a soft, dull swell when the dial goes by a thin signal
 ///
-/// Strength and sharpness live in Tuning.swift. If the phone has no haptic
+/// Strength and sharpness live in Tuning.swift (the hint's are in CombTuning). If the phone has no haptic
 /// motor (or it fails to start), every call quietly does nothing.
 final class Haptics {
     /// The tick comes in a few strengths (Tuning.tickStrengthSteps). Fast spins
@@ -17,6 +18,7 @@ final class Haptics {
     /// One ready-made tick per entry in `tickStrengths`, same order.
     private var tickPlayers: [CHHapticPatternPlayer?] = []
     private var lockPlayer: CHHapticPatternPlayer?
+    private var hintPlayer: CHHapticPatternPlayer?
     private var needsStart = true
 
     init() {
@@ -51,6 +53,8 @@ final class Haptics {
 
     func lock() { play(lockPlayer) }
 
+    func hint() { play(hintPlayer) }
+
     // MARK: Private
 
     private func play(_ player: CHHapticPatternPlayer?) {
@@ -79,14 +83,23 @@ final class Haptics {
                 relativeTime: 0)
             return try? engine.makePlayer(with: CHHapticPattern(events: [tick], parameters: []))
         }
-        let lock = CHHapticEvent(
+        lockPlayer = Self.swell(engine, intensity: Tuning.lockIntensity,
+                                sharpness: Tuning.lockSharpness, seconds: Tuning.lockDuration)
+        hintPlayer = Self.swell(engine, intensity: CombTuning.hintIntensity,
+                                sharpness: CombTuning.hintSharpness, seconds: CombTuning.hintSeconds)
+    }
+
+    /// One steady buzz that lasts `seconds`.
+    private static func swell(_ engine: CHHapticEngine, intensity: Float, sharpness: Float,
+                              seconds: Double) -> CHHapticPatternPlayer? {
+        let buzz = CHHapticEvent(
             eventType: .hapticContinuous,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: Tuning.lockIntensity),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: Tuning.lockSharpness),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
             ],
             relativeTime: 0,
-            duration: Tuning.lockDuration)
-        lockPlayer = try? engine.makePlayer(with: CHHapticPattern(events: [lock], parameters: []))
+            duration: seconds)
+        return try? engine.makePlayer(with: CHHapticPattern(events: [buzz], parameters: []))
     }
 }

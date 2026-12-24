@@ -7,6 +7,7 @@ import AsunderCore
 /// with the screen off and after a phone call.
 ///
 ///     ReceiverChain ─► source node ─► main mixer ─► speaker / headphones
+///     HintSound ─────► hint player ──────┘
 ///
 /// On and off, for now (a real power switch comes with the Phase 4 look):
 ///   ON:  opening the app, touching the dial, or play on the lock screen/AirPods.
@@ -24,6 +25,9 @@ import AsunderCore
 final class ReceiverAudio {
     private var engine = AVAudioEngine()
     private var source: AVAudioSourceNode?
+    /// Evan's sound for the hint, and what plays it. Both nil until there's a file.
+    private let hintSound = HintSound.load()
+    private var hintPlayer: AVAudioPlayerNode?
     /// The sound-making state. Once playing, only the audio thread touches it.
     private var render: UnsafeMutablePointer<RenderState>?
     /// Where the dial is. Written on the main thread, read on the audio thread.
@@ -67,6 +71,14 @@ final class ReceiverAudio {
     /// Tell the radio where the dial is (band fraction; unwrapped is fine).
     func tune(to position: Double) {
         dial.withLock { $0 = position }
+    }
+
+    /// Play the hint's sound once, over the static. Silent if the radio is off or
+    /// muted, or if there's no sound file yet (HintSound.swift).
+    func playHint() {
+        guard engine.isRunning, let hintPlayer, let hintSound else { return }
+        hintPlayer.scheduleBuffer(hintSound, at: nil, options: .interrupts)
+        hintPlayer.play()
     }
 
     /// Turn the radio on, on purpose (touching the dial, the play button).
@@ -159,6 +171,14 @@ final class ReceiverAudio {
         // The main mixer connects itself to the speaker in the phone's own format.
         engine.connect(node, to: engine.mainMixerNode, format: mono)
         source = node
+
+        if let hintSound {
+            let player = AVAudioPlayerNode()
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: hintSound.format)
+            player.volume = CombTuning.hintVolume
+            hintPlayer = player
+        }
     }
 
     /// The code the audio thread runs every buffer (a few hundred times a second).
@@ -191,6 +211,8 @@ final class ReceiverAudio {
         engine.stop()
         if let source { engine.detach(source) }
         source = nil
+        if let hintPlayer { engine.detach(hintPlayer) }
+        hintPlayer = nil
         if let render {
             render.deinitialize(count: 1)
             render.deallocate()
