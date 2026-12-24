@@ -22,7 +22,7 @@ struct CombScreen: View {
                 analyzer
                     .frame(height: room * CGFloat(CombTuning.analyzerShare))
                 ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
-                           stickSwitch: bench.stickSwitch, haptics: bench.haptics,
+                           recorder: bench.recorder, stickSwitch: bench.stickSwitch, haptics: bench.haptics,
                            joystick: Joystick(bench: bench), settings: bench.scopeKeys,
                            layout: .comb, onFlip: bench.stickSwitchFlipped)
                     .frame(height: room * CGFloat(1 - CombTuning.analyzerShare) + stick)

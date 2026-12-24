@@ -34,8 +34,12 @@ final class Bench {
     let scopeKeys = ScopeKeys()
     /// How the bench's parts are arranged, and the drawer (Rack/RackModel.swift).
     let rack: RackModel
-    /// The scope's TRIG key: plays what FOCUS is holding.
+    /// The scope's TRIG/REC key: plays what FOCUS is holding.
     let trigger: TriggerModel
+    /// The same key's REC side, and everything it has caught (Recorder/).
+    let recorder: RecorderModel
+    /// Plays the recordings, on the desk.
+    let tapeDeck: TapeDeckModel
 
     /// Where the dial sits when the app opens: mid-band.
     /// Whether it should remember where you left it is OPEN (Instruments §9 #8).
@@ -66,7 +70,12 @@ final class Bench {
         self.tuneIn = tuneIn
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
-        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
+        let recorder = RecorderModel(clarity: clarity, haptics: haptics, needle: { dial.needle },
+                                     canLandOn: { dial.canLandOn($0) })
+        self.recorder = recorder
+        tapeDeck = TapeDeckModel(recorder: recorder, printer: printer, audio: audio)
+        trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer,
+                               recorder: recorder)
         let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle },
                              reach: { dial.markReach })
         self.mark = mark
@@ -102,6 +111,8 @@ final class Bench {
         self.page = page
         // Gears the dial for COMB, or back.
         comb.isShowing = page == .comb
+        // The tape only runs while you're at the desk.
+        tapeDeck.deskOnScreen = page == .desk
         updateWhatShows()
     }
 

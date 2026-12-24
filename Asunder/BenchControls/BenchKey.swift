@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ONE KEY, used by the analyzer and the scope: its name, and a word or
+/// ONE KEY, used by the analyzer, the scope and the tape deck: its name, and a word or
 /// setting under it. What it does is up to whoever puts it on a panel.
 /// PLACEHOLDER picture: a plain plate. Its states are the ones Evan's artwork needs:
 ///   idle      nothing lit

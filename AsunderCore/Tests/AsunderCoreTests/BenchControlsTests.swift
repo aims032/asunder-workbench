@@ -349,15 +349,19 @@ final class BenchControlsTests: XCTestCase {
     // MARK: The TRIG key
 
     func testTrigPlaysOnlyWhatFocusIsHolding() {
-        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: nil), .nothing)
-        XCTAssertEqual(Trigger.action(held: true, found: nil, playing: nil), .nothing)
-        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: nil), .play)
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: nil, armed: false), .arm)
+        XCTAssertEqual(Trigger.action(held: true, found: nil, playing: nil, armed: false), .arm)
+        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: nil, armed: false), .play)
     }
 
     func testTrigAgainStopsItAndANewFindTakesOver() {
-        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: "a"), .stop)
-        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: "a"), .stop)
-        XCTAssertEqual(Trigger.action(held: true, found: "b", playing: "a"), .play)
+        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: "a", armed: false), .stop)
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: "a", armed: false), .stop)
+        XCTAssertEqual(Trigger.action(held: true, found: "b", playing: "a", armed: false), .play)
+        // Armed, it switches off, unless there is something to play or stop first.
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: nil, armed: true), .disarm)
+        XCTAssertEqual(Trigger.action(held: true, found: "a", playing: nil, armed: true), .play)
+        XCTAssertEqual(Trigger.action(held: false, found: "a", playing: "a", armed: true), .stop)
     }
 
     func testTheWholeSlipTypesAlongWithTheTape() {

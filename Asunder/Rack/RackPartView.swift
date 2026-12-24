@@ -50,7 +50,7 @@ struct RackPartView: View {
             // The joystick keeps its size, unless the phone is too short for it.
             let stick = min(CGFloat(BenchTuning.joystickSize), height)
             ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
-                       stickSwitch: bench.stickSwitch, haptics: bench.haptics,
+                       recorder: bench.recorder, stickSwitch: bench.stickSwitch, haptics: bench.haptics,
                        joystick: Joystick(bench: bench, size: stick), settings: bench.scopeKeys,
                        layout: layout, onFlip: bench.stickSwitchFlipped)
         } else {

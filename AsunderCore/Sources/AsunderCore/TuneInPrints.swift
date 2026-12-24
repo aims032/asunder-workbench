@@ -47,6 +47,17 @@ public enum TuneInPrints {
         return Printout(id: entry.id, transmission: entry.number, arrivedAtSeconds: now, lines: lines)
     }
 
+    /// The slip for a hidden detail dug out of a recording (HiddenDetail.swift):
+    /// where it was, and Evan's words for it. nil if it has no detail.
+    public static func detail(_ entry: ScheduledTransmission, now: Double) -> Printout? {
+        entry.hidden.map { hidden in
+            Printout(id: "\(entry.id)-detail", transmission: entry.number, arrivedAtSeconds: now, lines: [
+                PrintoutLine(text: TuningIn.dialLabel(entry)),
+                PrintoutLine(text: hidden.slipText),
+            ])
+        }
+    }
+
     /// The id of a transmission's MARK slip.
     public static func markId(_ entry: ScheduledTransmission) -> String {
         "\(entry.id)-mark"

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The app's screens: the bench (dial, analyzer, scope), COMB (the same
-/// analyzer and scope for finer hunting) and the desk (switchboard, printer),
-/// with the placeholder page switch on top.
+/// analyzer and scope for finer hunting) and the desk (switchboard, printer,
+/// tape deck), with the placeholder page switch on top.
 ///
 /// The bench and the desk stay built the whole time; when you're not on one
 /// it's only hidden. That way the analyzer keeps its picture and the switchboard keeps
@@ -37,6 +37,13 @@ struct Screens: View {
         }
         .onChange(of: page, initial: true) { _, page in
             bench.turned(to: page)
+        }
+        // Tapping the recorder's notification opens the desk, where the recording is.
+        .onChange(of: bench.recorder.pinger.taps, initial: true) { _, taps in
+            guard taps > 0 else { return }
+            // The rack's own bar covers the page switch, so bolt it shut first.
+            if bench.rack.isOpen { bench.rack.close() }
+            page = .desk
         }
         .background(Look.room.ignoresSafeArea())
         .preferredColorScheme(.dark)

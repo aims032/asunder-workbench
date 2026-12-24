@@ -44,6 +44,10 @@ import Foundation
 //   width         Optional. .thin hides it: only the COMB page can land on it,
 //                 and its frequency reads with two decimals, "211.46"
 //                 (211_460_000). Leave it out for an ordinary, wide one.
+//   hidden        Optional. A tiny detail that is only on RECORDINGS of it, for
+//                 the listener to dig out (HiddenDetail.swift). atSeconds is
+//                 where it sits, groups is the pattern of pips, slipText is
+//                 what Bess prints when it's found.
 
 /// How much of the band a transmission takes up.
 public enum SignalWidth: Equatable {
@@ -64,9 +68,11 @@ public struct ScheduledTransmission: Equatable {
     public var recording: Transmission
     public var noticeRange: String?
     public var width: SignalWidth
+    public var hidden: HiddenDetail?
 
     public init(id: String, number: Int, frequencyHz: Double, onBandFromDay: Int, storyDay: Double,
-                logTime: String, recording: Transmission, noticeRange: String? = nil, width: SignalWidth = .wide) {
+                logTime: String, recording: Transmission, noticeRange: String? = nil,
+                width: SignalWidth = .wide, hidden: HiddenDetail? = nil) {
         self.id = id
         self.number = number
         self.frequencyHz = frequencyHz
@@ -76,6 +82,7 @@ public struct ScheduledTransmission: Equatable {
         self.recording = recording
         self.noticeRange = noticeRange
         self.width = width
+        self.hidden = hidden
     }
 }
 
@@ -87,7 +94,10 @@ public let transmissionSchedule: [ScheduledTransmission] = [
         onBandFromDay: 0,  // PLACEHOLDER day: Evan (the first one is May 25, 2097 in the story)
         storyDay: 0,  // PLACEHOLDER story time: Evan
         logTime: "02:10",  // PLACEHOLDER time: Evan
-        recording: .standIn),
+        recording: .standIn,
+        // STAND-IN detail: two pips, four, one. It means nothing. The place,
+        // the pattern and the words are Evan's to pick.
+        hidden: HiddenDetail(atSeconds: 9.87, groups: [2, 4, 1], slipText: "[HIDDEN DETAIL: Evan]")),
     ScheduledTransmission(
         id: "transmission-002",
         number: 2,
