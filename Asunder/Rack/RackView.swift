@@ -175,7 +175,12 @@ struct RackView: View {
                     .scaleEffect(isHeld ? RackTuning.liftScale : 1)
                     .offset(x: frame.minX, y: frame.minY)
                     .accessibilityElement(children: .combine)
-                    .accessibilityAction(named: "Bolt it in") { _ = model.put(gear, at: 0) }
+                    .accessibilityAction(named: "Bolt it in") {
+                        if !model.put(gear, at: 0) {
+                            let short = model.rack.shortfall(for: gear)
+                            AccessibilityNotification.Announcement(RackWords.noRoom(short)).post()
+                        }
+                    }
             }
         }
         .transition(.move(edge: .bottom))
@@ -205,8 +210,8 @@ struct RackView: View {
                     .frame(height: layout.height(slots: part.gear.slots) * layout.scale)
                     .accessibilityElement()
                     .accessibilityLabel(RackWords.name(part.part))
-                    .accessibilityAction(named: "Move up") { model.put(part.gear, at: part.top - 2) }
-                    .accessibilityAction(named: "Move down") { model.put(part.gear, at: part.top + 2) }
+                    .accessibilityAction(named: "Move up") { model.nudge(part.part, down: false) }
+                    .accessibilityAction(named: "Move down") { model.nudge(part.part, down: true) }
                     .accessibilityAction(named: "Put in the drawer") { model.stow(part.part) }
                     .offset(y: layout.y(slot: Double(part.top)) * layout.scale)
             }

@@ -66,6 +66,25 @@ final class RackTests: XCTestCase {
         }
     }
 
+    func testNudgingInAFullRackTradesPlacesWithTheNeighbor() {
+        XCTAssertEqual(text(asFound.nudging(.analyzer, down: true)),
+                       "scope@0 analyzer@5 stick@13 frequency@17 scales@19 wheel@22")
+        // Every part, both ways: exactly one step along, or nothing at the ends.
+        let order = asFound.mounted.map(\.part)
+        for (i, part) in order.enumerated() {
+            for down in [true, false] {
+                let next = asFound.nudging(part, down: down).mounted.map(\.part)
+                let expected = max(0, min(order.count - 1, i + (down ? 1 : -1)))
+                XCTAssertEqual(next.firstIndex(of: part), expected, "\(part) down: \(down)")
+            }
+        }
+    }
+
+    func testNudgingBesideFreeSlotsMovesOneSlot() {
+        XCTAssertEqual(text(asFound.stowing(.scope).nudging(.analyzer, down: true)),
+                       "analyzer@1 stick@13 frequency@17 scales@19 wheel@22")
+    }
+
     // MARK: Sizes and room
 
     func testTheBigOneTakesTheRegularOnesPlace() {

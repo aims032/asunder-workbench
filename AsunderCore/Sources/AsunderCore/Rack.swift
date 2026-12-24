@@ -170,6 +170,19 @@ public struct Rack: Equatable {
         return Rack(mounted: above + [MountedGear(gear, top: top)] + below)
     }
 
+    /// The rack with this part moved the smallest step up or down that changes
+    /// anything: one slot if there's room, or past its neighbor if there isn't.
+    /// (For VoiceOver, which can't drag.) At the end of the rack it stays put.
+    public func nudging(_ part: RackPart, down: Bool) -> Rack {
+        guard let here = mounted.first(where: { $0.part == part }) else { return self }
+        for step in 1...RackTuning.slots {
+            if let moved = placing(here.gear, at: here.top + (down ? step : -step)), moved != self {
+                return moved
+            }
+        }
+        return self
+    }
+
     private static func slots(_ gear: [MountedGear]) -> Int { gear.reduce(0) { $0 + $1.gear.slots } }
 
     // MARK: Which controls go where

@@ -118,8 +118,14 @@ final class RackModel {
 
     // MARK: Moving a part by name (VoiceOver, which can't hold and drag)
 
-    /// Moves a part up or down by a few slots, or takes it out of the drawer.
-    /// Gives back false if there isn't room.
+    /// Moves a part one step up or down.
+    func nudge(_ part: RackPart, down: Bool) {
+        cancel()
+        change(to: rack.nudging(part, down: down))
+        haptics.tick()
+    }
+
+    /// Bolts in something from the drawer. Gives back false if there isn't room.
     @discardableResult
     func put(_ gear: RackGear, at top: Int) -> Bool {
         cancel()
