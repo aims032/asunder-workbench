@@ -149,9 +149,11 @@ final class RackModel {
         screwTimer?.invalidate()
         ticksLeft = RackTuning.screwTicks
         whenScrewsStop = done
-        screwTimer = Timer.scheduledTimer(
-            withTimeInterval: RackTuning.unscrewSeconds / Double(RackTuning.screwTicks), repeats: true
-        ) { [weak self] _ in self?.screwTick() }
+        let timer = Timer(timeInterval: RackTuning.unscrewSeconds / Double(RackTuning.screwTicks),
+                          repeats: true) { [weak self] _ in self?.screwTick() }
+        // "common" so it keeps ticking while a finger is down.
+        RunLoop.main.add(timer, forMode: .common)
+        screwTimer = timer
     }
 
     private func screwTick() {
