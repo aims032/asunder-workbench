@@ -33,6 +33,19 @@ final class RecorderTests: XCTestCase {
         }
     }
 
+    func testAThinSignalIsOnlyCaughtWhenTheDialCouldLandOnIt() throws {
+        let thin = try XCTUnwrap(transmissionSchedule.first { $0.width == .thin })
+        let onIt = TuningIn.position(of: thin)
+        // From the bench, right on top of it by luck: nothing comes.
+        XCTAssertNil(Recorder().pressing(dial: onIt, now: now, outOfReach: [thin.id]).awaited(clock: clock))
+        // From COMB, dead on.
+        let fromComb = Recorder().pressing(dial: onIt, now: now)
+        XCTAssertEqual(fromComb.awaited(clock: clock)?.transmissionId, thin.id)
+        // From COMB, half a notch off: that would do for a wide one, but not for this.
+        let near = Recorder().pressing(dial: onIt.moved(by: 0.5 * Tuning.detentSpacing), now: now)
+        XCTAssertNil(near.awaited(clock: clock))
+    }
+
     func testPressingArmsThenSwitchesOff() {
         let armed = Recorder().pressing(dial: onFirst, now: now)
         XCTAssertEqual(armed.armed?.position, onFirst.value)

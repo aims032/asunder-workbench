@@ -2,7 +2,7 @@ import SwiftUI
 import AsunderCore
 
 /// THE JOYSTICK (wireframe, Dec 20): one stick in place of the two round knobs.
-/// The switch beside it (StickSwitch.swift) picks which instrument it works:
+/// The ANLZ / SCOPE switch below it (StickSwitch.swift) picks which instrument it works:
 ///   - ANLZ: left/right tunes the dial (the dial reads `stickAcross`; DialModel.swift).
 ///   - SCOPE: up/down builds CLARITY on the scope (ClarityModel.swift reads `stickUp`).
 ///
@@ -58,6 +58,20 @@ struct Joystick: View {
     private static func limit(_ x: Double) -> Double { max(-1, min(1, x)) }
 }
 
+extension Joystick {
+    /// The bench's joystick, working whichever instrument the switch picks. It's
+    /// the same stick on the BENCH and COMB pages.
+    init(bench: Bench, size: CGFloat = CGFloat(BenchTuning.joystickSize)) {
+        self.init(size: size,
+                  onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
+            // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
+            let push = bench.stickSwitch.target.routed(across: across, up: up)
+            bench.dial.stickAcross = push.across
+            bench.clarity.stickUp = push.up
+        }
+    }
+}
+
 /// Placeholder picture: a dark well with a lighter head that follows the thumb
 /// exactly. The head's sizes are BenchTuning.stickHeadShare and stickHeadCenterShare.
 struct StickFace: View {
@@ -83,8 +97,7 @@ struct StickFace: View {
     }
 }
 
-/// Placeholder LOCK lamp, beside the readout (moved there from the analyzer's
-/// keys by the Dec 20 wireframe). Dark until the dial is locked on a
+/// Placeholder LOCK lamp, in the frequency window (Dial/ReadoutWindow.swift). Dark until the dial is locked on a
 /// transmission, then it brightens over the hold (TuneInTuning.lockHoldSeconds)
 /// and stays fully lit once Bess has printed it. It says nothing about how
 /// close you are before that: finding it is your job, the analyzer's picture

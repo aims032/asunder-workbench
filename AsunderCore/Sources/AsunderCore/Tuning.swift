@@ -319,6 +319,12 @@ public enum AnalyzerTuning {
     /// bigger = the floor's texture shows.
     public static let spectrogramRangeDb: Double = 50
 
+    /// The upright line each saved marker leaves on the screen: how wide, in
+    /// points, and how visible, 0 to 1. It was 1.5 and 0.7, which hid a signal
+    /// behind its own marker (Evan, Dec 23). 0 opacity = no line.
+    public static let markWidth: Double = 1
+    public static let markOpacity: Double = 0.3
+
     // MARK: Span and RBW
 
     /// The spans the knob steps through, widest first. 1 = the whole band.
@@ -585,6 +591,12 @@ public enum TuneInTuning {
     /// you zoom in (narrowest SPAN shows about 7 notches across).
     public static let signalHalfWidthDetents: Double = 1.5
 
+    /// How wide a THIN transmission is, in MHz (a wide one is about 0.35). Only
+    /// the COMB page can land on a thin one. Smaller = more of them fit on the
+    /// band and each is harder to spot: at 0.03, about 9,000 would fit side by
+    /// side. Below 0.01 they'd be thinner than one tooth of COMB's ruler.
+    public static let thinSignalMHz: Double = 0.03
+
     /// How tall the bump is when you're nowhere near it, in dB. The static
     /// floor sits around -94 to -102, so -90 is a faint bump you have to look
     /// for. Higher = easier to spot from far away.
@@ -636,9 +648,11 @@ public enum TuneInTuning {
     public static let zoomTopDropDb: Double = 15
     public static let zoomRangeDb: Double = 62
 
-    /// How much of the screen's width and of the trace's height the window takes, 0 to 1.
+    /// How big the window is, 0 to 1: a share of the glass's width, and of its
+    /// lower half (the spectrogram). Taller = easier to read, but it covers
+    /// more of the spectrogram. Above about 0.9 it touches the main trace.
     public static let zoomWidthShare: Double = 0.4
-    public static let zoomHeightShare: Double = 0.42
+    public static let zoomHeightShare: Double = 0.85
 
     // MARK: How close counts
 
@@ -993,7 +1007,8 @@ public enum BenchTuning {
 
     /// How big the joystick is on the bench, in screen points across. 112 is
     /// about a thumb and a half (it was 68, which Evan found too small to
-    /// feel good). Bigger = easier to hold, and the instruments above get shorter.
+    /// feel good). Bigger = easier to hold, but give the joystick more
+    /// slots too (RackTuning.regularSlots): it never gets bigger than its place in the rack.
     public static let joystickSize: Double = 112
 
     /// How far the thumb moves from where it came down to reach a full push,
@@ -1017,11 +1032,6 @@ public enum BenchTuning {
     /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
     /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
     public static let stickEdgeTapStrength: Double = 0.5
-
-    /// How much of the room above the joystick the analyzer gets, 0 to 1; the
-    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
-    /// room came out of the analyzer, as Evan asked).
-    public static let analyzerShare: Double = 0.5
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08
@@ -1146,7 +1156,8 @@ public enum RecTuning {
     public static let secondsBetweenPasses: Double = 120
 
     /// How close to a transmission the recorder has to be armed to catch it, in
-    /// notches. 1 is about 0.12 MHz. Bigger = more forgiving.
+    /// notches. 1 is about 0.12 MHz, or about 0.01 for a thin one (which also
+    /// has to be armed from COMB). Bigger = more forgiving.
     public static let reachNotches: Double = 1
 
     /// How much ENTROPY one recording adds, 0 to 1, whether or not anyone
@@ -1211,4 +1222,137 @@ public enum RecTuning {
     /// tape. Bigger = more forgiving. (At an eighth of the speed, 0.1 of tape is
     /// nearly a second of listening.)
     public static let flagSlackSeconds: Double = 0.1
+}
+
+// COMB TUNING: the page for hunting (Evan, Dec 24). It shows a narrow stretch of
+// the band on a tall analyzer, and you tune by dragging the glass sideways. The
+// rules are in Comb.swift; these numbers are how it feels.
+public enum CombTuning {
+    /// How much band is across the glass, in MHz, widest first. The SPAN key steps
+    /// through them. The ruler always has 100 teeth, so at 1 MHz a tooth is
+    /// 0.01 MHz and at 20 MHz it's 0.2. Narrower = finer tuning and thin signals
+    /// stand out more, but it's a longer trip round the band.
+    /// Keep them to 1, 2, 5, 10, 20 so the teeth land on round numbers.
+    public static let spansMHz: [Double] = [20, 5, 2, 1]
+
+    /// The span when the app opens (one of spansMHz).
+    public static let startSpanMHz: Double = 5
+
+    /// Thin signals can be landed on at this span or narrower, in MHz. At wider
+    /// spans they slide past under your finger. Bigger = easier to catch one by luck.
+    public static let thinCatchSpanMHz: Double = 2
+
+    // THE HINT (Evan, Dec 24: thin signals "should be able to be felt on the main
+    // screen"): a soft swell in the hand as the dial goes by one it can't land on.
+
+    /// How close the dial has to come to a thin signal to feel it, in the wheel's
+    /// notches (a notch is about 0.12 MHz). Bigger = easier to feel, but it tells
+    /// you less about where it is, so there's more left to search in COMB.
+    public static let hintReachNotches: Double = 1
+
+    /// How strong the swell is, 0 to 1. 0 = no hint.
+    public static let hintIntensity: Float = 0.4
+
+    /// How crisp it is, 0 to 1. Low = a dull rumble from far off, so it can't be
+    /// mistaken for a tick or a marker's tap.
+    public static let hintSharpness: Float = 0.05
+
+    /// How long it lasts, in seconds. Much longer than a tick, which is an instant.
+    public static let hintSeconds: Double = 0.18
+
+    /// How loud the hint's sound is, 0 to 1, once there's a ThinHint.wav
+    /// (Asunder/Audio/HintSound.swift). 1 = as loud as the file was made.
+    public static let hintVolume: Float = 0.7
+
+    /// The furthest a signal pulls the needle onto itself here, in MHz. 0.03 is
+    /// three teeth at the 1 MHz span. Bigger = less careful aiming needed.
+    public static let snapReachMHz: Double = 0.03
+
+    /// How much of the glass one detent of feel takes up. Flicks, holds and the
+    /// lift of a finger all go by it. 0.04 is about 14 points, the same as the
+    /// bench's wheel, so your finger already knows it. Bigger = a signal holds on
+    /// for longer as you drag away.
+    public static let feelShare: Double = 0.04
+
+    /// The fastest the joystick tunes here, in glass-widths per second. Bigger =
+    /// a full push travels faster. A light push always creeps.
+    public static let stickGlassPerSecond: Double = 0.4
+
+    /// How sharp the analyzer is here: RBW is the span divided by this. Bigger =
+    /// a lower floor, so faint signals stand out sooner, but slower sweeps
+    /// (at 40, about a quarter of a second at the 1 MHz span).
+    public static let spanPerRbw: Double = 40
+
+    /// How close the dial has to be to a marker to count as "on it", in teeth.
+    /// Markers can sit this much closer together here than on the bench.
+    public static let markReachTeeth: Double = 2
+
+    /// The level at the top of COMB's glass, in dB. Its floor is lower than the
+    /// bench's, so its top is too. Lower = everything on the glass moves up.
+    public static let referenceDb: Double = -50
+
+    /// How strong a tick per tooth feels next to one of the wheel's notches, 0
+    /// to 1. There are about four teeth to a notch's worth of finger, so full
+    /// strength is a buzz.
+    public static let tickStrength: Double = 0.5
+
+    /// How the page's height is shared: the analyzer's part of what's left above
+    /// the joystick, 0 to 1. The scope gets the rest.
+    public static let analyzerShare: Double = 0.6
+
+    /// How much of the glass the trace gets, 0 to 1. The ruler sits under it and
+    /// the spectrogram takes the rest.
+    public static let traceShare: Double = 0.55
+}
+
+// RACK TUNING: the Physicist's rack, and how it feels to move gear around in it
+// (Evan, Dec 24). The rules are in Rack.swift. Every number is a PLACEHOLDER.
+public enum RackTuning {
+    /// How many slots the rack has, top to bottom. On most iPhones a slot comes out
+    /// about 30 points tall. (The Figma drawing has 12; these are its halves, so
+    /// the scope can keep the height Evan gave it on Dec 24.)
+    /// The regular sizes below add up to exactly this, so AS FOUND has no gaps.
+    public static let slots = 24
+
+    /// How many slots each part takes up. Bigger = more room for it, and less for
+    /// the rest. If you change one, change another so they still add up to `slots`.
+    /// (The joystick needs 4: any less and the stick itself gets smaller.)
+    public static let regularSlots: [RackPart: Int] = [
+        .analyzer: 8, .scope: 5, .stick: 4, .frequency: 2, .scales: 3, .wheel: 2,
+    ]
+
+    /// The parts that also come in a big size, and how many slots that takes.
+    public static let bigSlots: [RackPart: Int] = [.analyzer: 12, .scope: 8, .wheel: 4]
+
+    /// The space between one part and the next, in points.
+    public static let gap: Double = 8
+
+    /// How long you hold a part before its screws are out and it lifts, in seconds.
+    /// Longer = the gear feels heavier, and it's harder to lift one by accident.
+    public static let unscrewSeconds: Double = 0.45
+
+    /// How far a screw turns coming out or going in, in degrees. 360 = one full turn.
+    public static let screwTurnDegrees: Double = 540
+
+    /// How many ticks you feel in the hand while the screws turn.
+    public static let screwTicks = 4
+
+    /// How strong each of those ticks is, 0 to 1. The last one, when the part comes
+    /// free or is bolted down, is always full strength.
+    public static let screwTickStrength: Double = 0.35
+
+    /// How long the others take to slide out of the way, in seconds. Longer = heavier gear.
+    public static let slideSeconds: Double = 0.2
+
+    /// How much bigger a lifted part is drawn, and how far it tilts in degrees, so it
+    /// reads as being in your hand. 1 and 0 = it stays flat.
+    public static let liftScale: Double = 1.03
+    public static let liftTiltDegrees: Double = 1.5
+
+    /// How much the rack shrinks while you rearrange it, to make room for the drawer.
+    /// 0.8 = four fifths of its size.
+    public static let openScale: Double = 0.8
+
+    /// How dim the gear is while you rearrange, 0 to 1, so the rack itself stands out. 1 = not dimmed.
+    public static let openBrightness: Double = 0.55
 }

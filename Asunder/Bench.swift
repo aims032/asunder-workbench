@@ -15,6 +15,8 @@ final class Bench {
     let haptics: Haptics
     let dial: DialModel
     let analyzer: AnalyzerModel
+    /// The COMB page: its SPAN and its own, finer analyzer (Comb/CombModel.swift).
+    let comb: CombModel
     let scope: ScopeModel
     let printer: PrinterModel
     let switchboard: SwitchboardModel
@@ -28,6 +30,10 @@ final class Bench {
     let mark: MarkModel
     /// The switch beside the joystick: which instrument the stick works.
     let stickSwitch = StickSwitchModel()
+    /// How the scope's CH keys are set.
+    let scopeKeys = ScopeKeys()
+    /// How the bench's parts are arranged, and the drawer (Rack/RackModel.swift).
+    let rack: RackModel
     /// The scope's TRIG/REC key: plays what FOCUS is holding.
     let trigger: TriggerModel
     /// The same key's REC side, and everything it has caught (Recorder/).
@@ -56,6 +62,7 @@ final class Bench {
         self.haptics = haptics
         self.dial = dial
         self.analyzer = analyzer
+        comb = CombModel(dial: dial, start: BandPosition(Self.dialStart))
         self.printer = printer
         self.switchboard = switchboard
         self.player = player
@@ -63,12 +70,14 @@ final class Bench {
         self.tuneIn = tuneIn
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
-        let recorder = RecorderModel(clarity: clarity, haptics: haptics, needle: { dial.needle })
+        let recorder = RecorderModel(clarity: clarity, haptics: haptics, needle: { dial.needle },
+                                     canLandOn: { dial.canLandOn($0) })
         self.recorder = recorder
         tapeDeck = TapeDeckModel(recorder: recorder, printer: printer, audio: audio)
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer,
                                recorder: recorder)
-        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
+        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle },
+                             reach: { dial.markReach })
         self.mark = mark
         // The dial taps your hand when it passes over a marker, so it's told
         // the markers now and again whenever MARK changes them.
@@ -77,6 +86,9 @@ final class Bench {
         // The scope watches MARK and CLARITY too, for the closer view.
         scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,
                            needle: { dial.needle })
+
+        rack = RackModel(haptics: haptics)
+        rack.onChange = { [weak self] in self?.updateWhatShows() }
 
         // The cable between the two screens: whenever the switchboard changes, tell
         // the analyzer which phone line (if any) is patched into its input jack.
@@ -88,5 +100,49 @@ final class Bench {
         player.onStartChange = { startedAt in
             analyzer.lineStartedAt = startedAt
         }
+    }
+
+    /// The page on screen.
+    private var page = Page.bench
+
+    /// The page on screen changed.
+    func turned(to page: Page) {
+        letGoOfStick()
+        self.page = page
+        // Gears the dial for COMB, or back.
+        comb.isShowing = page == .comb
+        // The tape only runs while you're at the desk.
+        tapeDeck.deskOnScreen = page == .desk
+        updateWhatShows()
+    }
+
+    /// The screw at the top of the bench: opens the rack to be rearranged.
+    func openRack() {
+        letGoOfStick()
+        rack.open()
+    }
+
+    /// Runs only what can be seen, on this page and in this rack.
+    private func updateWhatShows() {
+        // One analyzer sweeps at a time, and none does from inside the drawer.
+        analyzer.isRunning = page != .comb && rack.rack.size(of: .analyzer) != nil
+        // On the desk, or with the scope in the drawer, you aren't looking at the
+        // scope, so ENTROPY falls. (COMB always has its scope.)
+        clarity.scopeInDrawer = page == .bench && rack.rack.size(of: .scope) == nil
+        clarity.scopeOnScreen = page == .comb || (page == .bench && rack.rack.size(of: .scope) != nil)
+        // Whatever the joystick was doing stops if it was just put away.
+        if rack.rack.size(of: .stick) == nil { letGoOfStick() }
+    }
+
+    /// The joystick's switch was flipped: let go of whatever the stick was doing
+    /// for the other instrument.
+    func stickSwitchFlipped() {
+        letGoOfStick()
+        haptics.tick()
+    }
+
+    private func letGoOfStick() {
+        dial.stickAcross = 0
+        clarity.stickUp = 0
     }
 }

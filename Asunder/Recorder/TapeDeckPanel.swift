@@ -39,7 +39,7 @@ struct TapeDeckPanel: View {
     /// "TAPE 2/3 · 142.3 MHz · 22 Dec, 18:05"
     private var title: String {
         guard let picked = model.picked, let index = model.index else { return "NO RECORDINGS" }
-        let place = currentBandDisplay.label(at: BandPosition(picked.position))
+        let place = Comb.label(at: BandPosition(picked.position))
         let when = Date(timeIntervalSince1970: picked.startedAtSeconds)
             .formatted(.dateTime.day().month(.abbreviated).hour().minute())
         return "TAPE \(index + 1)/\(model.recordings.count) · \(place) MHz · \(when)"

@@ -23,7 +23,8 @@ final class TuneInWatcher {
     struct Status: Equatable {
         /// The nearest transmission on the band (its schedule id), or nil if none is on.
         var nearestId: String?
-        /// How far off it is, and which step of tuning in that is.
+        /// How far off it is (in notches; smaller steps for a thin one), and which
+        /// step of tuning in that is.
         var detentsAway: Double = .infinity
         var stage: SignalStage = .faint
         /// How far through the hold before it prints, 0 to 1 (1 = printed this visit).
@@ -74,14 +75,15 @@ final class TuneInWatcher {
 
         // 2. Locking on.
         let dialAt = dial.needle
-        guard let i = TuningIn.nearest(dial: dialAt, now: now, clock: clock) else {
+        // Only the ones the dial can land on: thin ones need the COMB page.
+        guard let i = TuningIn.nearest(dial: dialAt, now: now, clock: clock, counting: dial.canLandOn) else {
             lockedSince = nil
             printedThisVisit = false
             if status != Status() { status = Status() }
             return
         }
         let entry = transmissionSchedule[i]
-        let away = TuningIn.detentsAway(entry, dial: dialAt)
+        let away = TuningIn.ownDetentsAway(entry, dial: dialAt)
         let stage = TuningIn.stage(detentsAway: away)
 
         if stage != .locked || lockedOn != entry.id {

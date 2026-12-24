@@ -26,22 +26,25 @@ final class MarkModel {
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private let printer: PrinterModel
     @ObservationIgnored private let needle: () -> BandPosition
+    @ObservationIgnored private let reach: () -> Double
     @ObservationIgnored private let storage: MarkStorage
     /// Told the new list after every press (the dial listens, for its cue).
     @ObservationIgnored var onChange: (BandMarks) -> Void = { _ in }
 
-    /// `needle` tells the key where the dial points.
+    /// `needle` tells the key where the dial points, and `reach` how close to a
+    /// marker counts as on it (smaller on the COMB page).
     init(tuneIn: TuneInWatcher, printer: PrinterModel, needle: @escaping () -> BandPosition,
-         storage: MarkStorage = MarkStorage()) {
+         reach: @escaping () -> Double, storage: MarkStorage = MarkStorage()) {
         self.tuneIn = tuneIn
         self.printer = printer
         self.needle = needle
+        self.reach = reach
         self.storage = storage
         marks = BandMarks.fromText(storage.load())
     }
 
     /// The marker the dial is sitting on right now, or nil.
-    var here: BandMark? { marks.mark(under: needle()) }
+    var here: BandMark? { marks.mark(under: needle(), reach: reach()) }
 
     /// The marked transmission the scope should look closer at: the one whose
     /// marker is nearest the dial. (The scope itself decides whether the dial
@@ -68,7 +71,7 @@ final class MarkModel {
 
         let now = Date()
         let result = marks.pressing(dial: dial, position: position, transmissionId: entry?.id,
-                                    now: now.timeIntervalSince1970)
+                                    now: now.timeIntervalSince1970, reach: reach())
         marks = result.marks
         storage.save(marks.toText())
         onChange(marks)

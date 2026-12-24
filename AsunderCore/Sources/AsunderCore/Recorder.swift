@@ -15,6 +15,10 @@ import Foundation
 //      and the recorder switches itself off: one press, one recording.
 //      Armed on an empty frequency, nothing ever comes.
 //
+// THIN SIGNALS are for COMB to find, so REC mustn't be a way round the search.
+// The recorder remembers which ones the dial couldn't land on where it was
+// armed, and never catches those. The key looks the same either way.
+//
 // A RECORDING HOLDS NO SOUND, only which transmission it was and when. The
 // band is the same every time it's worked out, so playing it back makes that
 // moment again (TapeSound.swift). That also means "catching" one while the app
@@ -77,6 +81,9 @@ public struct Recorder: Codable, Equatable {
         public var position: Double
         /// In Unix seconds.
         public var sinceSeconds: Double
+        /// The transmissions the dial couldn't land on when it was armed (their
+        /// ids): thin ones, on the bench. They go by without being recorded.
+        public var outOfReach: [String] = []
     }
 
     public private(set) var armed: Armed?
@@ -89,9 +96,11 @@ public struct Recorder: Codable, Equatable {
     }
 
     /// The REC key was pressed with the dial at `dial`: arm there, or switch off if it's armed.
-    public func pressing(dial: BandPosition, now: Double) -> Recorder {
+    /// `outOfReach` is what the dial can't land on from the page it's on.
+    public func pressing(dial: BandPosition, now: Double, outOfReach: [String] = []) -> Recorder {
         var next = self
-        next.armed = armed == nil ? Armed(position: dial.value, sinceSeconds: now) : nil
+        next.armed = armed == nil
+            ? Armed(position: dial.value, sinceSeconds: now, outOfReach: outOfReach) : nil
         return next
     }
 
@@ -101,10 +110,11 @@ public struct Recorder: Codable, Equatable {
                         schedule: [ScheduledTransmission] = transmissionSchedule) -> RecPass? {
         guard let armed else { return nil }
         let dial = BandPosition(armed.position)
-        let nearest = schedule.min {
-            abs(TuningIn.detentsAway($0, dial: dial)) < abs(TuningIn.detentsAway($1, dial: dial))
-        }
-        guard let nearest, abs(TuningIn.detentsAway(nearest, dial: dial)) <= RecTuning.reachNotches else {
+        // Measured in each one's own size, so a thin one has to be hit much more exactly.
+        let distance = { (entry: ScheduledTransmission) in abs(TuningIn.ownDetentsAway(entry, dial: dial)) }
+        let nearest = schedule.filter { !armed.outOfReach.contains($0.id) }
+            .min { distance($0) < distance($1) }
+        guard let nearest, distance(nearest) <= RecTuning.reachNotches else {
             return nil
         }
         return RecPasses.next(of: nearest, from: armed.sinceSeconds, clock: clock)

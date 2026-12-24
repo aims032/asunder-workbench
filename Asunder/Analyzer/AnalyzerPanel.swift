@@ -22,13 +22,11 @@ struct AnalyzerPanel: View {
     let mark: MarkModel
     let haptics: Haptics
 
-    @State private var keys = AnalyzerPanelState()
-
     /// THE INPUT PICKS ITSELF (Dec 20: the INPUT key left the panel). Plug the
     /// analyzer's cord into a phone line on the desk and it reads that line;
     /// pull it out and it goes back to the radio band.
     private var panel: AnalyzerPanelState {
-        var panel = keys
+        var panel = model.keys
         panel.input = switchboard.board.cables[SwitchboardLayout.analyzerJack] != nil ? .line : .band
         return panel
     }
@@ -40,13 +38,15 @@ struct AnalyzerPanel: View {
             HStack(spacing: 6) {
                 BenchKey(name: "SPAN", value: AnalyzerLabels.span(panel.span)) {
                     haptics.tick(strength: 0.4)
-                    keys = keys.tappingSpan()
+                    model.keys = model.keys.tappingSpan()
                 }
                 BenchKey(name: "MARK/LOCK", value: markValue, lamp: mark.here != nil ? .on : .off) {
                     // A firm tick when a marker goes down, a soft one when one comes off.
                     haptics.tick(strength: mark.press() ? 0.8 : 0.2)
                 }
             }
+            // Keys stretch to fill what they're given; here the screen gets the room.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(8)
         // Placeholder chassis: a plain dark-gray faceplate.

@@ -23,6 +23,7 @@ final class RecorderModel {
     @ObservationIgnored private let clarity: ClarityModel
     @ObservationIgnored private let haptics: Haptics
     @ObservationIgnored private let needle: () -> BandPosition
+    @ObservationIgnored private let canLandOn: (ScheduledTransmission) -> Bool
     @ObservationIgnored let pinger = RecPinger()
     @ObservationIgnored private let storage: RecorderStorage
     @ObservationIgnored private let clock = AsunderClock()
@@ -30,12 +31,15 @@ final class RecorderModel {
     /// Told when a recording has just been added (the tape deck puts it on).
     @ObservationIgnored var onCaught: ((Recording) -> Void)?
 
-    /// `needle` tells it where the dial points.
+    /// `needle` tells it where the dial points, and `canLandOn` whether the dial
+    /// can land on a transmission right now (thin ones only on the COMB page).
     init(clarity: ClarityModel, haptics: Haptics, needle: @escaping () -> BandPosition,
+         canLandOn: @escaping (ScheduledTransmission) -> Bool,
          storage: RecorderStorage = RecorderStorage()) {
         self.clarity = clarity
         self.haptics = haptics
         self.needle = needle
+        self.canLandOn = canLandOn
         self.storage = storage
         recorder = Recorder.fromText(storage.load())
         check()
@@ -50,14 +54,17 @@ final class RecorderModel {
 
     var isArmed: Bool { recorder.armed != nil }
 
-    /// The frequency it's armed on, as the dial shows it ("142.3"), or nil when it's off.
+    /// The frequency it's armed on, or nil when it's off. Always two decimals
+    /// ("142.30"), so it never gives away whether a thin signal is there.
     var armedLabel: String? {
-        recorder.armed.map { currentBandDisplay.label(at: BandPosition($0.position)) }
+        recorder.armed.map { Comb.label(at: BandPosition($0.position)) }
     }
 
     /// The REC key was pressed: arm at the dial, or switch off.
     func press() {
-        recorder = recorder.pressing(dial: needle(), now: Date().timeIntervalSince1970)
+        recorder = recorder.pressing(
+            dial: needle(), now: Date().timeIntervalSince1970,
+            outOfReach: transmissionSchedule.filter { !canLandOn($0) }.map(\.id))
         isRecording = false
         if let armedLabel {
             // With nothing on this frequency there's no pass, so no ping is set.

@@ -24,14 +24,13 @@ public enum CloserView {
     /// While TRIG is playing and a line is patched into the scope, the line wins,
     /// so you can see what is playing on it.
     public static func isOpen(pinned entry: ScheduledTransmission, dial: BandPosition, linePlaying: Bool) -> Bool {
-        let away = TuningIn.detentsAway(entry, dial: dial)
-        return !linePlaying && TuningIn.stage(detentsAway: away) != .faint
+        !linePlaying && TuningIn.stage(entry, dial: dial) != .faint
     }
 
     /// How clear the beams are, 0 (all fuzz) to 1 (clean). It takes both: the
     /// dial on the signal, and CLARITY (`gauge`, 0 to 1) built up with the stick.
     public static func clarity(_ entry: ScheduledTransmission, dial: BandPosition, gauge: Double) -> Double {
-        let tuned = TuningIn.clarity(detentsAway: TuningIn.detentsAway(entry, dial: dial))
+        let tuned = TuningIn.clarity(entry, dial: dial)
         return tuned * mix(ScopeTuning.closerViewStart, 1, clamp01(gauge))
     }
 

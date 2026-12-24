@@ -3,10 +3,15 @@ import AsunderCore
 
 /// The pages you can switch between. The terminal will join them later.
 enum Page {
-    case bench, desk
+    /// The whole bench: dial, analyzer, scope.
+    case bench
+    /// The page for hunting: a finer analyzer, the scope and the joystick (Asunder/Comb).
+    case comb
+    /// The switchboard and the printer.
+    case desk
 }
 
-/// PLACEHOLDER page switch: two words at the top, BENCH and DESK. How you
+/// PLACEHOLDER page switch: three words at the top, BENCH, COMB and DESK. How you
 /// really move between screens (swipe, a button on the hardware, something
 /// in the drawing) is still to be decided.
 ///
@@ -24,6 +29,10 @@ struct PageSwitch: View {
         HStack(spacing: 8) {
             Button { page = .bench } label: {
                 word("BENCH", color: page == .bench ? Self.current : Self.dim)
+            }
+            word("·", color: Self.dim)
+            Button { page = .comb } label: {
+                word("COMB", color: page == .comb ? Self.current : Self.dim)
             }
             word("·", color: Self.dim)
             Button { page = .desk } label: {

@@ -1,106 +1,29 @@
 import SwiftUI
 import AsunderCore
 
-/// The bench, laid out to Evan's wireframe of Dec 20 (the Figma file
-/// "Asunder — Workbench Wireframes", frame "iPhone BENCH"). Top to bottom:
-/// the clock line, the analyzer with its two keys, the scope with its four
-/// keys and the CLARITY gauge, then the readout with the LOCK lamp, the
-/// joystick's ANLZ / SCOPE switch and the MUTE key under it (both added
-/// Dec 21, not in the wireframe) and the joystick beside them, then the whole-band scale, the close-up scale
-/// (added Dec 21, not in the wireframe) and the wheel under the thumb.
+/// THE BENCH: the clock line, and under it the Physicist's rack with the bench's
+/// parts in it (Rack/RackView.swift). How the rack is arranged out of the box is
+/// Evan's layout of Dec 23 and 24; after that it's up to whoever finds it.
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
+    /// False while the COMB page has the scope (Screens.swift).
+    var drawsScope = true
     @Environment(\.scenePhase) private var scenePhase
     private let clock = AsunderClock()
-    private let display = currentBandDisplay
-
-    private var dial: DialModel { bench.dial }
-    /// Where the MARK key's saved markers are, for the two scales to draw.
-    private var markPositions: [BandPosition] { bench.mark.marks.marks.map(\.bandPosition) }
 
     var body: some View {
         VStack(spacing: 0) {
             clockLine
+                .overlay(alignment: .trailing) { rackScrew.offset(x: 34) }
+                // While you rearrange the rack, only the rack shows.
+                .opacity(bench.rack.isOpen ? 0 : 1)
+                .allowsHitTesting(!bench.rack.isOpen)
+                .accessibilityHidden(bench.rack.isOpen)
                 .padding(.top, 4)
+                .padding(.bottom, 6)
 
-            // The analyzer and scope share the room above the joystick (BenchTuning.analyzerShare).
-            GeometryReader { geo in
-                let gaps: CGFloat = 10 + 12 + 8
-                let room = max(0, geo.size.height - gaps)
-                VStack(spacing: 0) {
-                    AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
-                                  mark: bench.mark, haptics: bench.haptics)
-                        .frame(height: room * CGFloat(BenchTuning.analyzerShare))
-                        .padding(.top, 10)
-                        .padding(.bottom, 12)
-                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger, recorder: bench.recorder,
-                               stickSwitch: bench.stickSwitch,
-                               haptics: bench.haptics)
-                        .frame(height: room * CGFloat(1 - BenchTuning.analyzerShare))
-                        .padding(.bottom, 8)
-                }
-                .padding(.horizontal, 10)
-            }
-
-            HStack(spacing: 12) {
-                VStack(spacing: 8) {
-                    // The readout follows the needle, so it lags the hand slightly too.
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(display.label(at: dial.needle))
-                            .font(Look.readout)
-                            .monospacedDigit()
-                        Text(display.unit(at: dial.needle))
-                            .font(Look.readoutUnit)
-                    }
-                    .foregroundStyle(Look.label)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-
-                    HStack(spacing: 12) {
-                        LockLamp(status: bench.tuneIn.status)
-
-                        // Which instrument the joystick works. Flipping it lets go of
-                        // whatever the stick was doing for the other one.
-                        StickSwitch(model: bench.stickSwitch) {
-                            dial.stickAcross = 0
-                            bench.clarity.stickUp = 0
-                            bench.haptics.tick()
-                        }
-
-                        // Silences the radio; everything else carries on.
-                        MuteKey(model: bench.mute) { bench.haptics.tick() }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-
-                Joystick(size: CGFloat(BenchTuning.joystickSize),
-                         onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
-                    // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
-                    let push = bench.stickSwitch.target.routed(across: across, up: up)
-                    dial.stickAcross = push.across
-                    bench.clarity.stickUp = push.up
-                }
-            }
-            .padding(.horizontal, 20)
-
-            BandScaleView(needle: dial.needle, display: display, marks: markPositions)
-                .frame(height: 44)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-
-            // The few MHz around the dial, sliding past a fixed needle.
-            CloseScaleView(needle: dial.needle, marks: markPositions)
-                .frame(height: 30)
-                .padding(.horizontal, 20)
-                .padding(.top, 6)
-
-            // To try another dial form, swap EdgeWheelForm() for it here.
-            DialView(model: dial, form: EdgeWheelForm())
-                .frame(height: 72)
-                .padding(.horizontal, 28)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
+            RackView(bench: bench, drawsScope: drawsScope)
         }
         .background(Look.room)
         // The radio turns on when the app opens, and comes back on if something
@@ -111,6 +34,20 @@ struct ContentView: View {
             // Leaving the screen: note ENTROPY and the time, so time away can count.
             if phase != .active { bench.clarity.save() }
         }
+    }
+
+    /// Opens the rack, to move its parts around. PLACEHOLDER: a lone screw at the
+    /// end of the clock line. Where you open it from is Evan's to decide.
+    private var rackScrew: some View {
+        Button { bench.openRack() } label: {
+            Screw(turn: 30)
+                // The screw is small, so what you can tap reaches past it.
+                .padding(16)
+                .contentShape(Rectangle())
+                .padding(-16)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Rearrange the rack")
     }
 
     /// "DAY 17 · WED · S · STILL", refreshed once a second.
