@@ -50,7 +50,7 @@ struct MuteKey: View {
                     .foregroundStyle(model.muted ? Look.label : Look.quietLabel)
             }
             .padding(.horizontal, 8)
-            .frame(minHeight: Look.touchHeight)
+            .frame(minHeight: Look.touchHeight, maxHeight: .infinity)
             .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         }
         .buttonStyle(PressedKey())

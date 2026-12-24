@@ -1007,7 +1007,8 @@ public enum BenchTuning {
 
     /// How big the joystick is on the bench, in screen points across. 112 is
     /// about a thumb and a half (it was 68, which Evan found too small to
-    /// feel good). Bigger = easier to hold, and the two screens get shorter.
+    /// feel good). Bigger = easier to hold, but give the joystick more
+    /// slots too (RackTuning.regularSlots): it never gets bigger than its place in the rack.
     public static let joystickSize: Double = 112
 
     /// How far the thumb moves from where it came down to reach a full push,
@@ -1031,16 +1032,6 @@ public enum BenchTuning {
     /// How strong the tap is when the stick reaches a full push, 0 to 1. It's
     /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
     public static let stickEdgeTapStrength: Double = 0.5
-
-    /// How tall the wheel under your thumb is, in screen points. It was 72;
-    /// Evan asked for a smaller dial and a bigger scope (Dec 24). Smaller =
-    /// more room for the two screens. Under 44 a thumb starts to miss it.
-    public static let wheelHeight: Double = 54
-
-    /// How much of the room above the frequency window the analyzer gets, 0 to 1; the
-    /// scope gets the rest. The two were equal (0.5) until the smaller wheel
-    /// and digits freed some height, which all went to the scope (Evan, Dec 24).
-    public static let analyzerShare: Double = 0.475
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08
@@ -1230,4 +1221,56 @@ public enum CombTuning {
     /// How much of the glass the trace gets, 0 to 1. The ruler sits under it and
     /// the spectrogram takes the rest.
     public static let traceShare: Double = 0.55
+}
+
+// RACK TUNING: the Physicist's rack, and how it feels to move gear around in it
+// (Evan, Dec 24). The rules are in Rack.swift. Every number is a PLACEHOLDER.
+public enum RackTuning {
+    /// How many slots the rack has, top to bottom. On most iPhones a slot comes out
+    /// about 30 points tall. (The Figma drawing has 12; these are its halves, so
+    /// the scope can keep the height Evan gave it on Dec 24.)
+    /// The regular sizes below add up to exactly this, so AS FOUND has no gaps.
+    public static let slots = 24
+
+    /// How many slots each part takes up. Bigger = more room for it, and less for
+    /// the rest. If you change one, change another so they still add up to `slots`.
+    /// (The joystick needs 4: any less and the stick itself gets smaller.)
+    public static let regularSlots: [RackPart: Int] = [
+        .analyzer: 8, .scope: 5, .stick: 4, .frequency: 2, .scales: 3, .wheel: 2,
+    ]
+
+    /// The parts that also come in a big size, and how many slots that takes.
+    public static let bigSlots: [RackPart: Int] = [.analyzer: 12, .scope: 8, .wheel: 4]
+
+    /// The space between one part and the next, in points.
+    public static let gap: Double = 8
+
+    /// How long you hold a part before its screws are out and it lifts, in seconds.
+    /// Longer = the gear feels heavier, and it's harder to lift one by accident.
+    public static let unscrewSeconds: Double = 0.45
+
+    /// How far a screw turns coming out or going in, in degrees. 360 = one full turn.
+    public static let screwTurnDegrees: Double = 540
+
+    /// How many ticks you feel in the hand while the screws turn.
+    public static let screwTicks = 4
+
+    /// How strong each of those ticks is, 0 to 1. The last one, when the part comes
+    /// free or is bolted down, is always full strength.
+    public static let screwTickStrength: Double = 0.35
+
+    /// How long the others take to slide out of the way, in seconds. Longer = heavier gear.
+    public static let slideSeconds: Double = 0.2
+
+    /// How much bigger a lifted part is drawn, and how far it tilts in degrees, so it
+    /// reads as being in your hand. 1 and 0 = it stays flat.
+    public static let liftScale: Double = 1.03
+    public static let liftTiltDegrees: Double = 1.5
+
+    /// How much the rack shrinks while you rearrange it, to make room for the drawer.
+    /// 0.8 = four fifths of its size.
+    public static let openScale: Double = 0.8
+
+    /// How dim the gear is while you rearrange, 0 to 1, so the rack itself stands out. 1 = not dimmed.
+    public static let openBrightness: Double = 0.55
 }

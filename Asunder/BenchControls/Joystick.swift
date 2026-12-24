@@ -61,8 +61,8 @@ struct Joystick: View {
 extension Joystick {
     /// The bench's joystick, working whichever instrument the switch picks. It's
     /// the same stick on the BENCH and COMB pages.
-    init(bench: Bench) {
-        self.init(size: CGFloat(BenchTuning.joystickSize),
+    init(bench: Bench, size: CGFloat = CGFloat(BenchTuning.joystickSize)) {
+        self.init(size: size,
                   onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
             // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
             let push = bench.stickSwitch.target.routed(across: across, up: up)

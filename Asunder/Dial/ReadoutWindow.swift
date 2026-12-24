@@ -22,7 +22,7 @@ struct ReadoutWindow: View {
             }
         }
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Look.glass, in: RoundedRectangle(cornerRadius: Look.keyCorner))
         .overlay(RoundedRectangle(cornerRadius: Look.keyCorner).stroke(Look.edge, lineWidth: 1))
     }

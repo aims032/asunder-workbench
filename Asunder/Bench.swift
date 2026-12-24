@@ -32,6 +32,8 @@ final class Bench {
     let stickSwitch = StickSwitchModel()
     /// How the scope's CH keys are set.
     let scopeKeys = ScopeKeys()
+    /// How the bench's parts are arranged, and the drawer (Rack/RackModel.swift).
+    let rack: RackModel
     /// The scope's TRIG key: plays what FOCUS is holding.
     let trigger: TriggerModel
 
@@ -76,6 +78,9 @@ final class Bench {
         scope = ScopeModel(switchboard: switchboard, player: player, mark: mark, gauge: clarity,
                            needle: { dial.needle })
 
+        rack = RackModel(haptics: haptics)
+        rack.onChange = { [weak self] in self?.updateWhatShows() }
+
         // The cable between the two screens: whenever the switchboard changes, tell
         // the analyzer which phone line (if any) is patched into its input jack.
         switchboard.onChange = { board in
@@ -88,14 +93,33 @@ final class Bench {
         }
     }
 
+    /// The page on screen.
+    private var page = Page.bench
+
     /// The page on screen changed.
     func turned(to page: Page) {
         letGoOfStick()
-        // Gears the dial for COMB, or back. One analyzer sweeps at a time.
+        self.page = page
+        // Gears the dial for COMB, or back.
         comb.isShowing = page == .comb
-        analyzer.isRunning = page != .comb
-        // On the desk you aren't looking at the scope, so ENTROPY falls.
-        clarity.scopeOnScreen = page != .desk
+        updateWhatShows()
+    }
+
+    /// The screw at the top of the bench: opens the rack to be rearranged.
+    func openRack() {
+        letGoOfStick()
+        rack.open()
+    }
+
+    /// Runs only what can be seen, on this page and in this rack.
+    private func updateWhatShows() {
+        // One analyzer sweeps at a time, and none does from inside the drawer.
+        analyzer.isRunning = page != .comb && rack.rack.size(of: .analyzer) != nil
+        // On the desk, or with the scope in the drawer, you aren't looking at the
+        // scope, so ENTROPY falls. (COMB always has its scope.)
+        clarity.scopeOnScreen = page == .comb || (page == .bench && rack.rack.size(of: .scope) != nil)
+        // Whatever the joystick was doing stops if it was just put away.
+        if rack.rack.size(of: .stick) == nil { letGoOfStick() }
     }
 
     /// The joystick's switch was flipped: let go of whatever the stick was doing

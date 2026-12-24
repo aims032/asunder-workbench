@@ -2,8 +2,9 @@ import SwiftUI
 import Observation
 import AsunderCore
 
-/// THE SCOPE, WHOLE: its screen, its four keys and the CLARITY gauge, with the
-/// joystick beside them (Evan, Dec 23).
+/// THE SCOPE: its screen, its four keys and the CLARITY gauge, with the joystick
+/// beside them (Evan, Dec 23). On the bench it's two parts of the rack, the
+/// screen and the plate with the joystick, and `layout` says which this is.
 ///
 /// HOW THE CONTROLS FIT (wireframe, Dec 20): four keys in two rows, with the
 /// gauge to their right and the joystick after that.
@@ -35,12 +36,19 @@ struct ScopePanel: View {
     let joystick: Joystick
     /// Where its keys are set. Shared, so they read the same on both pages.
     let settings: ScopeKeys
-    /// How it's laid out: beside the bench's other parts, or on the COMB page.
-    var layout: Layout = .bench
-    /// COMB only, where the joystick's switch is part of this panel: called when it's flipped.
+    /// Which of its parts to show.
+    let layout: Layout
+    /// For the layouts that have the joystick's switch in them: called when it's flipped.
     var onFlip: () -> Void = {}
 
-    enum Layout { case bench, comb }
+    enum Layout {
+        /// The rack: just the screen, with the gauge and the CH keys beside it or not.
+        case screen(gauge: Bool, channels: Bool)
+        /// The rack: the joystick, and whatever is on the plate around it.
+        case stick(Rack.StickPanel)
+        /// The COMB page: all of it.
+        case comb
+    }
 
     private var keys: ScopePanelState { settings.state }
 
@@ -60,59 +68,79 @@ struct ScopePanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            switch layout {
-            case .bench: benchLayout
-            case .comb: combLayout
+        switch layout {
+        case .screen(let gauge, let channels):
+            faceplate { screenRow(gauge: gauge, channels: channels) }
+        case .stick(let around):
+            stickRow(around).tapsWhenReady(clarity, haptics)
+        case .comb:
+            faceplate {
+                screenRow(gauge: true, channels: true)
+                stickRow(.switchKeys)
             }
-        }
-        .padding(8)
-        .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))
-        // A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
-        .onChange(of: clarity.canFocus) { _, ready in
-            if ready && !clarity.state.held { haptics.tick(strength: 1) }
+            .tapsWhenReady(clarity, haptics)
         }
     }
 
-    /// THE BENCH: the screen, then the keys, the gauge and the joystick in a row.
-    @ViewBuilder private var benchLayout: some View {
-        ScopeScreen(model: model, panel: panel)
+    private func faceplate(@ViewBuilder _ parts: () -> some View) -> some View {
+        VStack(spacing: 8, content: parts)
+            .padding(8)
+            .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))
+    }
+
+    /// The screen, with the gauge and CH keys standing beside it if they're there.
+    private func screenRow(gauge: Bool, channels: Bool) -> some View {
         HStack(spacing: 8) {
-            // Two keys to a row, stretched to the joystick's height.
-            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                GridRow { channelKeys }
-                GridRow {
+            ScopeScreen(model: model, panel: panel)
+            if gauge || channels {
+                VStack(spacing: 6) {
+                    if gauge { ClarityGauge(state: clarity.state) }
+                    if channels { channelKeys.fixedSize(horizontal: false, vertical: true) }
+                }
+                .frame(width: Self.gaugeWidth)
+            }
+        }
+    }
+
+    /// The joystick and the plate around it.
+    private func stickRow(_ around: Rack.StickPanel) -> some View {
+        HStack(spacing: 8) {
+            switch around {
+            case .scopeKeys:
+                // As found: the four keys, the gauge, then the joystick.
+                fourKeys
+                ClarityGauge(state: clarity.state)
+                joystick
+            case .switchKeys:
+                // The joystick is in the middle, so either thumb reaches it. FOCUS
+                // and TRIG are on its left, and the halves of its switch on its right.
+                VStack(spacing: 6) {
                     focusKey
                     triggerKey
                 }
+                joystick
+                StickKeys(model: stickSwitch, onFlip: onFlip)
+            case .everything:
+                fourKeys
+                joystick
+                StickKeys(model: stickSwitch, onFlip: onFlip).frame(width: 78)
             }
-            ClarityGauge(state: clarity.state)
-            joystick
         }
         .frame(height: joystick.size)
     }
 
-    /// COMB: the gauge and CH keys stand beside the screen, and the joystick is
-    /// in the middle, so either thumb reaches it. FOCUS and TRIG are on its left,
-    /// and the two halves of its switch are on its right.
-    @ViewBuilder private var combLayout: some View {
-        HStack(spacing: 8) {
-            ScopeScreen(model: model, panel: panel)
-            VStack(spacing: 6) {
-                ClarityGauge(state: clarity.state)
-                channelKeys.fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(width: 62)  // the gauge's own width
-        }
-        HStack(spacing: 8) {
-            VStack(spacing: 6) {
+    /// The gauge's own width.
+    private static let gaugeWidth: CGFloat = 62
+
+    /// Two keys to a row, stretched to the joystick's height.
+    private var fourKeys: some View {
+        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+            GridRow { channelKeys }
+            GridRow {
                 focusKey
                 triggerKey
             }
-            joystick
-            StickKeys(model: stickSwitch, onFlip: onFlip)
         }
-        .frame(height: joystick.size)
     }
 
     /// CH 1 and CH 2.
@@ -204,4 +232,14 @@ struct ScopePanel: View {
 @Observable
 final class ScopeKeys {
     var state = ScopePanelState.initial()
+}
+
+private extension View {
+    /// A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
+    /// It goes on whichever part has the FOCUS key, so it only happens once.
+    func tapsWhenReady(_ clarity: ClarityModel, _ haptics: Haptics) -> some View {
+        onChange(of: clarity.canFocus) { _, ready in
+            if ready && !clarity.state.held { haptics.tick(strength: 1) }
+        }
+    }
 }
