@@ -42,8 +42,9 @@ struct ScopePanel: View {
     var onFlip: () -> Void = {}
 
     enum Layout {
-        /// The rack: just the screen, with the gauge and the CH keys beside it or not.
-        case screen(gauge: Bool, channels: Bool)
+        /// The rack: the screen, with the gauge and the CH keys beside it or not, and
+        /// the rest of its keys below it if the joystick's plate isn't there to hold them.
+        case screen(gauge: Bool, channels: Bool, keysBelow: Bool)
         /// The rack: the joystick, and whatever is on the plate around it.
         case stick(Rack.StickPanel)
         /// The COMB page: all of it.
@@ -69,8 +70,19 @@ struct ScopePanel: View {
 
     var body: some View {
         switch layout {
-        case .screen(let gauge, let channels):
+        case .screen(let gauge, let channels, false):
             faceplate { screenRow(gauge: gauge, channels: channels) }
+        case .screen(let gauge, let channels, true):
+            faceplate {
+                screenRow(gauge: gauge, channels: channels)
+                HStack(spacing: 6) {
+                    if !channels { channelKeys }
+                    focusKey
+                    triggerKey
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .tapsWhenReady(clarity, haptics)
         case .stick(let around):
             stickRow(around).tapsWhenReady(clarity, haptics)
         case .comb:

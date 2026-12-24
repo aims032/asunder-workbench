@@ -142,6 +142,12 @@ final class RackTests: XCTestCase {
         }
     }
 
+    func testTheScopeKeepsItsKeysWhenTheJoystickIsPutAway() {
+        XCTAssertFalse(asFound.keysUnderScope)
+        XCTAssertTrue(asFound.stowing(.stick).keysUnderScope)
+        XCTAssertFalse(asFound.stowing(.stick).stowing(.scope).keysUnderScope)
+    }
+
     // MARK: Saving
 
     func testARackComesBackFromItsText() {

@@ -200,6 +200,10 @@ public struct Rack: Equatable {
     /// Is the CLARITY gauge beside the scope's screen? Otherwise it's by the joystick.
     public var gaugeBesideScope: Bool { size(of: .scope) != nil && stickPanel != .scopeKeys }
 
+    /// Are the scope's keys in a row under its screen? Only when the joystick, whose
+    /// plate they're normally on, is in the drawer.
+    public var keysUnderScope: Bool { size(of: .scope) != nil && size(of: .stick) == nil }
+
     /// Is the joystick's ANLZ / SCOPE switch beside the frequency window?
     public var switchBesideFrequency: Bool { stickPanel == .scopeKeys }
 

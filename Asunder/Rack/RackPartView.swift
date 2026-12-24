@@ -30,7 +30,8 @@ struct RackPartView: View {
             AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
                           mark: bench.mark, haptics: bench.haptics)
         case .scope:
-            scopePanel(.screen(gauge: bench.rack.rack.gaugeBesideScope, channels: gear.size == .big))
+            scopePanel(.screen(gauge: bench.rack.rack.gaugeBesideScope, channels: gear.size == .big,
+                               keysBelow: bench.rack.rack.keysUnderScope))
         case .stick:
             scopePanel(.stick(bench.rack.rack.stickPanel ?? .switchKeys))
         case .frequency:
