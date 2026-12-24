@@ -24,6 +24,7 @@ struct BenchKey: View {
                 HStack(spacing: 5) {
                     if lamp != nil { LampDot(brightness: isLit ? 1 : 0) }
                     Text(name).foregroundStyle(Look.label)
+                        .minimumScaleFactor(0.8)
                 }
                 Text(value)
                     .foregroundStyle(isLit ? Look.lamp : Look.quietLabel)
@@ -33,7 +34,7 @@ struct BenchKey: View {
             .font(Look.engraved)
             .lineLimit(1)
             .padding(.horizontal, 2)
-            .frame(maxWidth: .infinity, minHeight: Look.touchHeight)
+            .frame(maxWidth: .infinity, minHeight: Look.touchHeight, maxHeight: .infinity)
             .background(Look.key, in: RoundedRectangle(cornerRadius: Look.keyCorner))
             .overlay(RoundedRectangle(cornerRadius: Look.keyCorner)
                 .stroke(lamp == .on ? Look.lamp : .clear, lineWidth: 1))

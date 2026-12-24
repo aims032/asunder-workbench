@@ -132,6 +132,20 @@ struct AnalyzerScreen: View {
                 context.stroke(Self.grid(width: size.width, traceHeight: traceHeight),
                                with: .color(Colors.grid), lineWidth: 1)
 
+                // THE MARKERS: a thin upright line for each one the MARK key has
+                // put down. Each stays on its frequency while the trace slides under
+                // the dial. Off the edge of the screen it isn't drawn. Drawn faint and
+                // before the trace, so a signal always shows in front of its own marker.
+                if !onLine {
+                    for mark in marks {
+                        let across = 0.5 + model.readoutNeedle.distance(to: mark) / panel.span
+                        if across >= 0 && across <= 1 {
+                            context.fill(Path(CGRect(x: across * size.width, y: 0, width: AnalyzerTuning.markWidth, height: size.height)),
+                                         with: .color(Colors.marker.opacity(AnalyzerTuning.markOpacity)))
+                        }
+                    }
+                }
+
                 let tracePath = Self.tracePath(trace, nudge: model.nudge, box: CGRect(x: 0, y: 0, width: size.width, height: traceHeight)) {
                     Self.depth(db: $0, referenceDb: reference)
                 }
@@ -156,19 +170,6 @@ struct AnalyzerScreen: View {
                     diamond.addLine(to: CGPoint(x: x - r, y: y))
                     diamond.closeSubpath()
                     context.fill(diamond, with: .color(Colors.marker))
-                }
-
-                // THE MARKERS: a thin upright line for each one the MARK key has
-                // put down. Each stays on its frequency while the trace slides under
-                // the dial. Off the edge of the screen it isn't drawn.
-                if !onLine {
-                    for mark in marks {
-                        let across = 0.5 + model.readoutNeedle.distance(to: mark) / panel.span
-                        if across >= 0 && across <= 1 {
-                            context.fill(Path(CGRect(x: across * size.width, y: 0, width: 1.5, height: size.height)),
-                                         with: .color(Colors.marker.opacity(0.7)))
-                        }
-                    }
                 }
 
                 // THE ZOOM WINDOW (always on, BAND only): a box in the lower right corner,

@@ -47,6 +47,8 @@ struct AnalyzerPanel: View {
                     haptics.tick(strength: mark.press() ? 0.8 : 0.2)
                 }
             }
+            // Keys stretch to fill what they're given; here the screen gets the room.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(8)
         // Placeholder chassis: a plain dark-gray faceplate.
