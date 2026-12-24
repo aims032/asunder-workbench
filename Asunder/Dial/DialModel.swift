@@ -36,20 +36,54 @@ final class DialModel {
         // Built in a local first: an @Observable class can't read its own
         // properties until every one of them has a value.
         var startState = DialPhysics(start: start)
-        // The wheel snaps onto features: the Carrier, and every transmission that's
-        // on the band when the app opens. (One that comes on while the app is open
-        // gets its snap the next time the app opens; it still shows and locks.)
-        startState.snapPoints = [Carrier.position]
-        let now = Date().timeIntervalSince1970
-        for entry in transmissionSchedule where TuningIn.isOnBand(entry, now: now, clock: AsunderClock()) {
-            startState.snapPoints.append(TuningIn.position(of: entry))
-        }
+        startState.snapPoints = Self.snapPoints(landingOn: { Comb.canCatch($0.width, comb: nil) })
         physics = startState
         self.haptics = haptics
         self.audio = audio
         lastDetent = startState.detentIndex
         ticker.onFrame = { [weak self] dt in self?.frame(dt) }
         audio.tune(to: start)
+    }
+
+    // MARK: What it can land on
+
+    /// The COMB page's settings while that page is showing, or nil on any other.
+    /// Setting it gears the dial for the page (AsunderCore/Comb.swift).
+    @ObservationIgnored var comb: Comb? {
+        didSet {
+            guard comb != oldValue else { return }
+            if let comb { comb.gear(&physics) } else { Comb.ungear(&physics) }
+            stickHolding = false
+            lastDetent = physics.detentIndex  // the notches moved; that's not a tick
+            refreshSnapPoints()
+            ticker.start()  // so the needle finishes catching up
+        }
+    }
+    /// The transmission the dial is locked on, if any (its schedule id).
+    @ObservationIgnored private var caughtId: String?
+
+    /// Whether the dial can land on this transmission right now. A thin one needs
+    /// the COMB page, close in. Once you're on it, it stays yours on any page
+    /// until you tune away.
+    func canLandOn(_ entry: ScheduledTransmission) -> Bool {
+        entry.id == caughtId || Comb.canCatch(entry.width, comb: comb)
+    }
+
+    /// How close the dial has to be to a marker to count as on it, in the wheel's notches.
+    var markReach: Double { comb?.markReachNotches ?? BenchTuning.markReachNotches }
+
+    private func refreshSnapPoints() {
+        physics.snapPoints = Self.snapPoints(landingOn: canLandOn)
+    }
+
+    /// What the dial snaps onto: the Carrier, and every transmission that's on the
+    /// band and that it can land on. Worked out when the app opens and whenever the
+    /// page changes. (One that comes on in between still shows and locks.)
+    private static func snapPoints(landingOn canLand: (ScheduledTransmission) -> Bool) -> [BandPosition] {
+        let now = Date().timeIntervalSince1970
+        return [Carrier.position] + transmissionSchedule
+            .filter { TuningIn.isOnBand($0, now: now, clock: AsunderClock()) && canLand($0) }
+            .map { TuningIn.position(of: $0) }
     }
 
     // MARK: What the views read
@@ -85,6 +119,15 @@ final class DialModel {
         ticker.start()
     }
 
+    /// The COMB page: a finger moved across the glass, by a share of its width.
+    func drag(acrossGlass share: Double) {
+        guard let comb else { return }
+        // A tap on SPAN part-way through a drag lets go of the dial; take hold again.
+        if !physics.isHeld { physics.grab() }
+        physics.drag(by: comb.drag(across: share))
+        ticker.start()
+    }
+
     func release() {
         physics.release()
         ticker.start()
@@ -97,14 +140,17 @@ final class DialModel {
         // so the ticks and the sound work the same as turning it by hand. How
         // fast is BenchTuning.stickNotchesPerSecond.
         // It slows down close to a signal (BenchTuning.stickSpeedNearSignal).
-        let stickSpeed = Stick.tuneSpeed(stickAcross, notchesToSignal: physics.notchesToSnapPoint)  // notches per second
+        // On the COMB page it's geared down to the glass (CombTuning.stickGlassPerSecond).
+        let toSignal = physics.notchesToSnapPoint
+        let stickSpeed = comb?.stickSpeed(stickAcross, unitsToSignal: toSignal)
+            ?? Stick.tuneSpeed(stickAcross, notchesToSignal: toSignal) * Tuning.detentSpacing  // band per second
         if stickSpeed != 0 {
             if !stickHolding {
                 stickHolding = true
                 physics.grab()
                 audio.turnOn()  // does nothing if it's already playing
             }
-            physics.drag(by: stickSpeed * min(dt, Tuning.maxFrameStep) * Tuning.detentSpacing)
+            physics.drag(by: stickSpeed * min(dt, Tuning.maxFrameStep))
         } else if stickHolding {
             // No coasting: it stops where you let go, and drops onto a signal
             // if one is close (BenchTuning.stickSnapNotches).
@@ -131,17 +177,27 @@ final class DialModel {
         // The same pulse for arriving on a transmission. (Far from all of them,
         // or none on the band, it's fed a distance far bigger than any lock.)
         let now = Date().timeIntervalSince1970
-        let signalAway = TuningIn.nearest(dial: physics.band, now: now, clock: clock)
-            .map { TuningIn.detentsAway(transmissionSchedule[$0], dial: physics.band) } ?? 1e6
+        let nearest = TuningIn.nearest(dial: physics.band, now: now, clock: clock, counting: canLandOn)
+            .map { transmissionSchedule[$0] }
+        let signalAway = nearest.map { TuningIn.ownDetentsAway($0, dial: physics.band) } ?? 1e6
         let arrivedOnSignal = signalLock.update(detentsAway: signalAway)
         if arrivedOnSignal {
             haptics.lock()
         }
 
+        // Remember what it's locked on, so a thin one stays caught off the COMB page.
+        let caught = nearest.flatMap { TuningIn.stage($0, dial: physics.band) == .locked ? $0.id : nil }
+        if caught != caughtId {
+            caughtId = caught
+            refreshSnapPoints()
+        }
+
         // A subtle tap for passing over one of your own markers: "there's
         // something here". Not when the fuller pulse above just played for the
         // same spot (a marker dropped on a transmission).
-        if markCue.update(detentsAway: marks.notchesToNearest(from: physics.band)) && !arrivedOnSignal {
+        // (Measured in this page's notches, so COMB feels markers set close together.)
+        let markAway = marks.notchesToNearest(from: physics.band) * Tuning.detentSpacing / physics.unit
+        if markCue.update(detentsAway: markAway) && !arrivedOnSignal {
             haptics.tick(strength: Float(BenchTuning.markCueStrength))
         }
 
@@ -151,8 +207,11 @@ final class DialModel {
         let detent = physics.detentIndex
         if detent != lastDetent {
             lastDetent = detent
-            let onCarrierNotch = carrierOnAir && abs(away) <= 0.5
-            let onSignalNotch = abs(signalAway) <= 0.5
+            let halfNotch = physics.notch / 2
+            let onCarrierNotch = carrierOnAir && abs(away) * Tuning.detentSpacing <= halfNotch
+            let onSignalNotch = nearest.map {
+                abs(physics.band.distance(to: TuningIn.position(of: $0))) <= halfNotch
+            } ?? false
             if !onCarrierNotch && !onSignalNotch { playTick() }
         }
 
@@ -167,8 +226,9 @@ final class DialModel {
 
         // And soften each tick the faster it spins (Tuning.tickSoftenSpeed):
         // full strength when turned slowly, half at that speed, fainter beyond.
-        let speed = abs(physics.velocity) / Tuning.detentSpacing   // detents per second
-        let strength = 1 / (1 + speed / Tuning.tickSoftenSpeed)
+        let speed = abs(physics.velocity) / physics.notch   // notches per second
+        let full = comb == nil ? 1 : CombTuning.tickStrength
+        let strength = full / (1 + speed / Tuning.tickSoftenSpeed)
         haptics.tick(strength: Float(strength))
     }
 }

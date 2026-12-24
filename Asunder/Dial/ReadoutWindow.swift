@@ -30,10 +30,13 @@ struct ReadoutWindow: View {
 
 /// A number drawn the way a digital clock does it: each digit is seven bars,
 /// some lit. The unlit ones still show faintly, like the real thing.
-/// It always leaves room for "000.0", so the digits don't shift as you tune.
+/// It always leaves room for "000.0" (or as many digits as `digits` says), so
+/// they don't shift as you tune.
 struct SegmentDigits: View {
     let text: String
     let height: CGFloat
+    /// How many digits there's room for, not counting the point.
+    var digits = 4
 
     /// Which bars each digit lights. The bars are lettered the usual way:
     ///      a
@@ -57,7 +60,7 @@ struct SegmentDigits: View {
     /// Room around the digits for the glow to spread into.
     private var margin: CGFloat { height * 0.2 }
 
-    private var width: CGFloat { 4 * digitWidth + 4 * gap + pointWidth + lean }
+    private var width: CGFloat { CGFloat(digits) * (digitWidth + gap) + pointWidth + lean }
 
     var body: some View {
         Canvas { context, _ in
@@ -65,7 +68,7 @@ struct SegmentDigits: View {
             var unlit = Path()
             var x: CGFloat = 0
             // Short numbers are pushed to the right: " 33.1".
-            let padded = String(repeating: " ", count: max(0, 5 - text.count)) + text
+            let padded = String(repeating: " ", count: max(0, digits + 1 - text.count)) + text
             for character in padded {
                 if character == "." {
                     lit.addEllipse(in: CGRect(x: x, y: height - pointWidth, width: pointWidth, height: pointWidth))

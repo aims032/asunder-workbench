@@ -15,6 +15,8 @@ final class Bench {
     let haptics: Haptics
     let dial: DialModel
     let analyzer: AnalyzerModel
+    /// The COMB page: its SPAN and its own, finer analyzer (Comb/CombModel.swift).
+    let comb: CombModel
     let scope: ScopeModel
     let printer: PrinterModel
     let switchboard: SwitchboardModel
@@ -28,6 +30,8 @@ final class Bench {
     let mark: MarkModel
     /// The switch beside the joystick: which instrument the stick works.
     let stickSwitch = StickSwitchModel()
+    /// How the scope's CH keys are set.
+    let scopeKeys = ScopeKeys()
     /// The scope's TRIG key: plays what FOCUS is holding.
     let trigger: TriggerModel
 
@@ -52,6 +56,7 @@ final class Bench {
         self.haptics = haptics
         self.dial = dial
         self.analyzer = analyzer
+        comb = CombModel(dial: dial, start: BandPosition(Self.dialStart))
         self.printer = printer
         self.switchboard = switchboard
         self.player = player
@@ -60,7 +65,8 @@ final class Bench {
         let clarity = ClarityModel(tuneIn: tuneIn)
         self.clarity = clarity
         trigger = TriggerModel(tuneIn: tuneIn, clarity: clarity, player: player, printer: printer)
-        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle })
+        let mark = MarkModel(tuneIn: tuneIn, printer: printer, needle: { dial.needle },
+                             reach: { dial.markReach })
         self.mark = mark
         // The dial taps your hand when it passes over a marker, so it's told
         // the markers now and again whenever MARK changes them.
@@ -80,5 +86,27 @@ final class Bench {
         player.onStartChange = { startedAt in
             analyzer.lineStartedAt = startedAt
         }
+    }
+
+    /// The page on screen changed.
+    func turned(to page: Page) {
+        letGoOfStick()
+        // Gears the dial for COMB, or back. One analyzer sweeps at a time.
+        comb.isShowing = page == .comb
+        analyzer.isRunning = page != .comb
+        // On the desk you aren't looking at the scope, so ENTROPY falls.
+        clarity.scopeOnScreen = page != .desk
+    }
+
+    /// The joystick's switch was flipped: let go of whatever the stick was doing
+    /// for the other instrument.
+    func stickSwitchFlipped() {
+        letGoOfStick()
+        haptics.tick()
+    }
+
+    private func letGoOfStick() {
+        dial.stickAcross = 0
+        clarity.stickUp = 0
     }
 }

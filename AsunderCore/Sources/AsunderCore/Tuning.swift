@@ -591,6 +591,12 @@ public enum TuneInTuning {
     /// you zoom in (narrowest SPAN shows about 7 notches across).
     public static let signalHalfWidthDetents: Double = 1.5
 
+    /// How wide a THIN transmission is, in MHz (a wide one is about 0.35). Only
+    /// the COMB page can land on a thin one. Smaller = more of them fit on the
+    /// band and each is harder to spot: at 0.03, about 9,000 would fit side by
+    /// side. Below 0.01 they'd be thinner than one tooth of COMB's ruler.
+    public static let thinSignalMHz: Double = 0.03
+
     /// How tall the bump is when you're nowhere near it, in dB. The static
     /// floor sits around -94 to -102, so -90 is a faint bump you have to look
     /// for. Higher = easier to spot from far away.
@@ -1143,4 +1149,63 @@ public enum BenchTuning {
     /// markers, 0 to 1. It's meant to be subtle: "there's something here".
     /// (A transmission's own pulse is the full, distinct one.) 0 = no cue.
     public static let markCueStrength: Double = 0.6
+}
+
+// COMB TUNING: the page for hunting (Evan, Dec 24). It shows a narrow stretch of
+// the band on a tall analyzer, and you tune by dragging the glass sideways. The
+// rules are in Comb.swift; these numbers are how it feels.
+public enum CombTuning {
+    /// How much band is across the glass, in MHz, widest first. The SPAN key steps
+    /// through them. The ruler always has 100 teeth, so at 1 MHz a tooth is
+    /// 0.01 MHz and at 20 MHz it's 0.2. Narrower = finer tuning and thin signals
+    /// stand out more, but it's a longer trip round the band.
+    /// Keep them to 1, 2, 5, 10, 20 so the teeth land on round numbers.
+    public static let spansMHz: [Double] = [20, 5, 2, 1]
+
+    /// The span when the app opens (one of spansMHz).
+    public static let startSpanMHz: Double = 5
+
+    /// Thin signals can be landed on at this span or narrower, in MHz. At wider
+    /// spans they slide past under your finger. Bigger = easier to catch one by luck.
+    public static let thinCatchSpanMHz: Double = 2
+
+    /// The furthest a signal pulls the needle onto itself here, in MHz. 0.03 is
+    /// three teeth at the 1 MHz span. Bigger = less careful aiming needed.
+    public static let snapReachMHz: Double = 0.03
+
+    /// How much of the glass one detent of feel takes up. Flicks, holds and the
+    /// lift of a finger all go by it. 0.04 is about 14 points, the same as the
+    /// bench's wheel, so your finger already knows it. Bigger = a signal holds on
+    /// for longer as you drag away.
+    public static let feelShare: Double = 0.04
+
+    /// The fastest the joystick tunes here, in glass-widths per second. Bigger =
+    /// a full push travels faster. A light push always creeps.
+    public static let stickGlassPerSecond: Double = 0.4
+
+    /// How sharp the analyzer is here: RBW is the span divided by this. Bigger =
+    /// a lower floor, so faint signals stand out sooner, but slower sweeps
+    /// (at 40, about a quarter of a second at the 1 MHz span).
+    public static let spanPerRbw: Double = 40
+
+    /// How close the dial has to be to a marker to count as "on it", in teeth.
+    /// Markers can sit this much closer together here than on the bench.
+    public static let markReachTeeth: Double = 2
+
+    /// The level at the top of COMB's glass, in dB. Its floor is lower than the
+    /// bench's, so its top is too. Lower = everything on the glass moves up.
+    public static let referenceDb: Double = -50
+
+    /// How strong a tick per tooth feels next to one of the wheel's notches, 0
+    /// to 1. There are about four teeth to a notch's worth of finger, so full
+    /// strength is a buzz.
+    public static let tickStrength: Double = 0.5
+
+    /// How the page's height is shared: the analyzer's part of what's left above
+    /// the joystick, 0 to 1. The scope gets the rest.
+    public static let analyzerShare: Double = 0.6
+
+    /// How much of the glass the trace gets, 0 to 1. The ruler sits under it and
+    /// the spectrogram takes the rest.
+    public static let traceShare: Double = 0.55
 }

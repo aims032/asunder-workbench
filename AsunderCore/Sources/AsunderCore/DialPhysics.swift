@@ -30,6 +30,18 @@ public struct DialPhysics {
     /// The app keeps this up to date; see Tuning.snapToFeature.
     public var snapPoints: [BandPosition] = []
 
+    // How the wheel is geared. The bench leaves these alone; the COMB page gears
+    // it down (AsunderCore/Comb.swift).
+    /// How much band one detent of FEEL covers. Every feel number in Tuning that's
+    /// "in detents" (flicks, holds, settling) is measured in these.
+    public var unit: Double = Tuning.detentSpacing
+    /// How far apart the notches are: where it ticks, and where it comes to rest.
+    /// On the bench it's the same as `unit`.
+    public var notch: Double = Tuning.detentSpacing
+    /// The furthest a snap point ever reaches, as a band fraction, however the
+    /// wheel is geared. The bench has no limit of its own.
+    public var snapReach: Double = .infinity
+
     /// The notch the wheel is easing into after it slowed down, if any.
     private var settleTarget: Double?
     /// Finger movement since the last step, used to measure flick speed.
@@ -65,10 +77,10 @@ public struct DialPhysics {
 
     /// Which notch the wheel is nearest. Changes halfway between notches,
     /// which is where a real detent clicks (going over the hump).
-    public var detentIndex: Int { Self.detentIndex(of: position) }
+    public var detentIndex: Int { Self.detentIndex(of: position, notch: notch) }
 
-    public static func detentIndex(of position: Double) -> Int {
-        Int((position / Tuning.detentSpacing).rounded())
+    public static func detentIndex(of position: Double, notch: Double = Tuning.detentSpacing) -> Int {
+        Int((position / notch).rounded())
     }
 
     /// Nothing is moving: no finger, no spin, no settling, needle caught up.
@@ -78,6 +90,17 @@ public struct DialPhysics {
     }
 
     // MARK: Driving it
+
+    /// Let go of everything and stand still, right here. (Used when the page
+    /// changes, so a spin on one page doesn't carry on in another's gearing.)
+    public mutating func stop() {
+        isHeld = false
+        velocity = 0
+        settleTarget = nil
+        pendingDrag = 0
+        heldAt = nil
+        pull = 0
+    }
 
     public mutating func grab() {
         isHeld = true
@@ -121,7 +144,7 @@ public struct DialPhysics {
     /// finger has gone holdNotches, then carries on from there, with no jump.
     private mutating func pullAway(_ delta: Double) {
         pull += delta
-        let limit = Tuning.holdNotches * Tuning.detentSpacing
+        let limit = Tuning.holdNotches * unit
         guard abs(pull) > limit else { return }
         position += pull > 0 ? pull - limit : pull + limit
         heldAt = nil
@@ -138,21 +161,21 @@ public struct DialPhysics {
     public mutating func release() {
         isHeld = false
         pendingDrag = 0
-        let limit = Tuning.maxFlickSpeed * Tuning.detentSpacing
+        let limit = Tuning.maxFlickSpeed * unit
         velocity = min(max(velocity, -limit), limit)
 
         // Too slow to be a flick: the hand was placing it, so it stays put.
-        if abs(velocity) < Tuning.flickSpeed * Tuning.detentSpacing {
+        if abs(velocity) < Tuning.flickSpeed * unit {
             velocity = 0
             undoLift()
             beginSettle(towards: nil)
-        } else if heldAt != nil && abs(velocity) < (Tuning.flickSpeed + Tuning.catchSpeed) * Tuning.detentSpacing {
+        } else if heldAt != nil && abs(velocity) < (Tuning.flickSpeed + Tuning.catchSpeed) * unit {
             // On a signal, and not flicked hard enough to leave it.
             velocity = 0
         } else {
             // A flick only spins with the speed it has ABOVE flickSpeed. So a swipe
             // just fast enough barely rolls, instead of leaping a dozen notches.
-            let kept = abs(velocity) - Tuning.flickSpeed * Tuning.detentSpacing
+            let kept = abs(velocity) - Tuning.flickSpeed * unit
             velocity = velocity < 0 ? -kept : kept
         }
     }
@@ -185,7 +208,7 @@ public struct DialPhysics {
         } else if let target = settleTarget {
             // Seating into a notch.
             position += (target - position) * ease(dt, over: 1 / Tuning.settleRate)
-            if abs(target - position) < Tuning.detentSpacing * 0.001 {
+            if abs(target - position) < unit * 0.001 {
                 position = target
                 settleTarget = nil
             }
@@ -202,7 +225,7 @@ public struct DialPhysics {
             } else {
                 position += moved
             }
-            if velocity != 0 && abs(velocity) < Tuning.settleSpeed * Tuning.detentSpacing {
+            if velocity != 0 && abs(velocity) < Tuning.settleSpeed * unit {
                 let direction = velocity
                 velocity = 0
                 beginSettle(towards: direction)
@@ -211,14 +234,14 @@ public struct DialPhysics {
 
         // The needle chases the wheel.
         needle += (position - needle) * ease(dt, over: Tuning.needleLag)
-        if !isHeld && abs(position - needle) < Tuning.detentSpacing * 0.001 {
+        if !isHeld && abs(position - needle) < unit * 0.001 {
             needle = position
         }
     }
 
     /// How many notches away the nearest snap point is (infinity if there are none).
     public var notchesToSnapPoint: Double {
-        snapPoints.map { abs(band.distance(to: $0)) }.min().map { $0 / Tuning.detentSpacing } ?? .infinity
+        snapPoints.map { abs(band.distance(to: $0)) }.min().map { $0 / unit } ?? .infinity
     }
 
     // MARK: Helpers
@@ -226,7 +249,7 @@ public struct DialPhysics {
     /// The snap point the wheel is about to roll over in this step, if it's going
     /// slowly enough to be caught (Tuning.catchSpeed). Unwrapped, like snapPoint.
     private func signalPassed(moving delta: Double) -> Double? {
-        guard abs(velocity) < Tuning.catchSpeed * Tuning.detentSpacing else { return nil }
+        guard abs(velocity) < Tuning.catchSpeed * unit else { return nil }
         return snapPointCrossed(moving: delta)
     }
 
@@ -243,7 +266,7 @@ public struct DialPhysics {
     /// Called every step while a finger is on the wheel: notes where it rests.
     private mutating func watchForRest(_ dt: Double) {
         sinceRest += dt
-        if abs(position - stillPlace) <= Tuning.restWobble * Tuning.detentSpacing {
+        if abs(position - stillPlace) <= Tuning.restWobble * unit {
             stillFor += dt
             return
         }
@@ -261,7 +284,7 @@ public struct DialPhysics {
     private mutating func undoLift() {
         if stillFor >= Tuning.restTime {
             // Resting right up to the lift. Only a last-instant jump needs undoing.
-            if abs(position - stillPlace) > Tuning.restWobble * Tuning.detentSpacing {
+            if abs(position - stillPlace) > Tuning.restWobble * unit {
                 position = stillPlace
             }
         } else if let restPlace, sinceRest <= Tuning.liftTime {
@@ -282,15 +305,15 @@ public struct DialPhysics {
             return
         }
         guard let direction else { return }
-        let inDetents = position / Tuning.detentSpacing
-        let notch = direction > 0 ? inDetents.rounded(.up) : inDetents.rounded(.down)
-        settleTarget = notch * Tuning.detentSpacing
+        let inDetents = position / notch
+        let place = direction > 0 ? inDetents.rounded(.up) : inDetents.rounded(.down)
+        settleTarget = place * notch
     }
 
     /// The nearest snap point to `place`, if one is within that many notches.
     /// Returned unwrapped, on the same lap as `place`, so the wheel doesn't spin round to it.
     private func snapPoint(near place: Double, within notches: Double) -> Double? {
-        let reach = notches * Tuning.detentSpacing
+        let reach = min(notches * unit, snapReach)
         var best: Double?
         var bestGap = Double.infinity
         for point in snapPoints {

@@ -6,7 +6,7 @@ import AsunderCore
 ///
 /// It follows the dial's needle and runs on its own frame ticker, which
 /// starts when the bench is made and keeps going (the sweep never stops,
-/// like the real instrument). The panel writes `settings`, `input` and
+/// like the real instrument, except while the COMB page's own analyzer is up). The panel writes `settings`, `input` and
 /// `clear()`; the screen reads `trace`, `zoom` and the two nudges, and
 /// redraws whenever they change (that's what @Observable does).
 @Observable
@@ -53,8 +53,17 @@ final class AnalyzerModel {
     @ObservationIgnored private var lineSeen: String?
     @ObservationIgnored private var sinceReadout: Double = 0
 
+    /// False while its page isn't showing, so only one analyzer sweeps at a time.
+    @ObservationIgnored var isRunning = true {
+        didSet { if isRunning { ticker.start() } else { ticker.stop() } }
+    }
+    /// Whether it also sweeps the zoom window (COMB's has none).
+    @ObservationIgnored private let hasZoom: Bool
+
     /// `needle` tells the analyzer where the dial points, each frame.
-    init(settings: AnalyzerSettings, start: BandPosition, needle: @escaping () -> BandPosition) {
+    init(settings: AnalyzerSettings, start: BandPosition, hasZoom: Bool = true,
+         needle: @escaping () -> BandPosition) {
+        self.hasZoom = hasZoom
         self.settings = settings
         self.needle = needle
         traces = Traces(start: start, span: settings.span)
@@ -107,10 +116,12 @@ final class AnalyzerModel {
 
             // The zoom window: the same band, the same moment, just a much narrower
             // stretch around the dial, swept on its own.
-            let zoomSettings = AnalyzerSettings(span: Self.zoomSpan, rbw: TuneInTuning.zoomRbw,
-                                                traceMode: settings.traceMode)
-            zoomNudge = box.zoom.follow(dial: here, rbw: zoomSettings.rbw, now: now, clock: clock)
-            box.zoom.advance(by: dt, settings: zoomSettings, now: now, clock: clock)
+            if hasZoom {
+                let zoomSettings = AnalyzerSettings(span: Self.zoomSpan, rbw: TuneInTuning.zoomRbw,
+                                                    traceMode: settings.traceMode)
+                zoomNudge = box.zoom.follow(dial: here, rbw: zoomSettings.rbw, now: now, clock: clock)
+                box.zoom.advance(by: dt, settings: zoomSettings, now: now, clock: clock)
+            }
         }
         frameCount += 1
 

@@ -55,3 +55,25 @@ struct StickSwitch: View {
         }
     }
 }
+
+/// The same switch as two keys, one above the other, for the COMB page: the lit
+/// one is what the joystick works. PLACEHOLDER words under the names.
+struct StickKeys: View {
+    let model: StickSwitchModel
+    let onFlip: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            key("ANLZ", "TUNE", .analyzer)
+            key("SCOPE", "CLARITY", .scope)
+        }
+    }
+
+    private func key(_ name: String, _ job: String, _ target: StickTarget) -> some View {
+        BenchKey(name: name, value: job, lamp: model.target == target ? .on : .off) {
+            guard model.target != target else { return }
+            model.target = target
+            onFlip()
+        }
+    }
+}
