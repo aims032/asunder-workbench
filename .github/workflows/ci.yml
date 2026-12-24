@@ -24,7 +24,7 @@ jobs:
 
   ios-build:
     if: github.event_name != 'push'
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Show Xcode version
@@ -43,45 +43,3 @@ jobs:
         run: |
           plist=build/Build/Products/Debug-iphonesimulator/Asunder.app/Info.plist
           plutil -extract UIBackgroundModes json -o - "$plist" | tee /dev/stderr | grep -q '"audio"'
-      - name: TEMPORARY screenshot comb
-        run: |
-          APP=build/Build/Products/Debug-iphonesimulator/Asunder.app
-          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
-          xcrun simctl boot $ID || true
-          xcrun simctl bootstatus $ID -b
-          xcrun simctl install $ID $APP
-          BUNDLE=$(plutil -extract CFBundleIdentifier raw $APP/Info.plist)
-          SIMCTL_CHILD_SHOT=comb xcrun simctl launch --terminate-running-process $ID $BUNDLE
-          sleep 40
-          xcrun simctl io $ID screenshot s.png
-          for Q in 70 55 40 25 12; do
-            sips -Z 1300 -s format jpeg -s formatOptions $Q s.png --out s.jpg >/dev/null
-            [ $(stat -f %z s.jpg) -lt 85000 ] && break
-          done
-          base64 -i s.jpg | tr -d '\n' | fold -w 3900 > s.txt; echo >> s.txt
-          i=0; while read -r L; do
-            [ -z "$L" ] && continue
-            K=notice; [ $i -ge 10 ] && K=warning; [ $i -ge 20 ] && K=error
-            echo "::$K title=comb-$((100+i))::$L"; i=$((i+1))
-          done < s.txt
-      - name: TEMPORARY screenshot bench
-        run: |
-          APP=build/Build/Products/Debug-iphonesimulator/Asunder.app
-          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
-          xcrun simctl boot $ID || true
-          xcrun simctl bootstatus $ID -b
-          xcrun simctl install $ID $APP
-          BUNDLE=$(plutil -extract CFBundleIdentifier raw $APP/Info.plist)
-          SIMCTL_CHILD_SHOT=bench xcrun simctl launch --terminate-running-process $ID $BUNDLE
-          sleep 40
-          xcrun simctl io $ID screenshot s.png
-          for Q in 70 55 40 25 12; do
-            sips -Z 1300 -s format jpeg -s formatOptions $Q s.png --out s.jpg >/dev/null
-            [ $(stat -f %z s.jpg) -lt 85000 ] && break
-          done
-          base64 -i s.jpg | tr -d '\n' | fold -w 3900 > s.txt; echo >> s.txt
-          i=0; while read -r L; do
-            [ -z "$L" ] && continue
-            K=notice; [ $i -ge 10 ] && K=warning; [ $i -ge 20 ] && K=error
-            echo "::$K title=bench-$((100+i))::$L"; i=$((i+1))
-          done < s.txt

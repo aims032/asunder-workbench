@@ -171,7 +171,8 @@ struct CombGlass: View {
             let x = tooth.across * size.width
             teeth.move(to: CGPoint(x: x, y: top))
             teeth.addLine(to: CGPoint(x: x, y: top + Self.toothLengths[tooth.size]))
-            if let label = tooth.label {
+            // A number too near the edge to fit whole is left off.
+            if let label = tooth.label, abs(tooth.across - 0.5) < 0.45 {
                 context.draw(Text(label).font(Look.screen).foregroundStyle(Look.label),
                              at: CGPoint(x: x, y: top + 23))
             }

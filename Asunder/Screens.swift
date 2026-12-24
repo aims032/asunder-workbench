@@ -11,7 +11,7 @@ import SwiftUI
 /// drawing at a time.
 struct Screens: View {
     let bench: Bench
-    @State private var page: Page = ProcessInfo.processInfo.environment["SHOT"] == "comb" ? .comb : .bench
+    @State private var page: Page = .bench
 
     var body: some View {
         VStack(spacing: 0) {
