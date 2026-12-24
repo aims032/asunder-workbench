@@ -58,6 +58,20 @@ struct Joystick: View {
     private static func limit(_ x: Double) -> Double { max(-1, min(1, x)) }
 }
 
+extension Joystick {
+    /// The bench's joystick, working whichever instrument the switch picks. It's
+    /// the same stick on the BENCH and COMB pages.
+    init(bench: Bench) {
+        self.init(size: CGFloat(BenchTuning.joystickSize),
+                  onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
+            // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
+            let push = bench.stickSwitch.target.routed(across: across, up: up)
+            bench.dial.stickAcross = push.across
+            bench.clarity.stickUp = push.up
+        }
+    }
+}
+
 /// Placeholder picture: a dark well with a lighter head that follows the thumb
 /// exactly. The head's sizes are BenchTuning.stickHeadShare and stickHeadCenterShare.
 struct StickFace: View {

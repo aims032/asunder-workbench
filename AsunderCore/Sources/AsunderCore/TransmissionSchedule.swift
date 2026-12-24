@@ -41,6 +41,18 @@ import Foundation
 //   noticeRange   Optional. What Bess's bare slip says for the range, if you
 //                 want to write it yourself instead of it being worked out
 //                 (TuneInTuning.noticeWidthMHz), e.g. "140–150".
+//   width         Optional. .thin hides it: only the COMB page can land on it,
+//                 and its frequency reads with two decimals, "211.46"
+//                 (211_460_000). Leave it out for an ordinary, wide one.
+
+/// How much of the band a transmission takes up.
+public enum SignalWidth: Equatable {
+    /// About 0.35 MHz. The bench's wheel can land on it.
+    case wide
+    /// About 0.03 MHz (TuneInTuning.thinSignalMHz). The bench's wheel rolls right
+    /// over it; only the COMB page can land on it.
+    case thin
+}
 
 public struct ScheduledTransmission: Equatable {
     public var id: String
@@ -51,9 +63,10 @@ public struct ScheduledTransmission: Equatable {
     public var logTime: String
     public var recording: Transmission
     public var noticeRange: String?
+    public var width: SignalWidth
 
     public init(id: String, number: Int, frequencyHz: Double, onBandFromDay: Int, storyDay: Double,
-                logTime: String, recording: Transmission, noticeRange: String? = nil) {
+                logTime: String, recording: Transmission, noticeRange: String? = nil, width: SignalWidth = .wide) {
         self.id = id
         self.number = number
         self.frequencyHz = frequencyHz
@@ -62,6 +75,7 @@ public struct ScheduledTransmission: Equatable {
         self.logTime = logTime
         self.recording = recording
         self.noticeRange = noticeRange
+        self.width = width
     }
 }
 
@@ -90,4 +104,13 @@ public let transmissionSchedule: [ScheduledTransmission] = [
         storyDay: 2,  // PLACEHOLDER story time: Evan (two days after 001, to test "close")
         logTime: "[TIME: Evan]",
         recording: .standIn),
+    ScheduledTransmission(  // A test signal, so there's something thin to hunt for.
+        id: "transmission-004",
+        number: 4,
+        frequencyHz: 211_460_000,  // PLACEHOLDER frequency: Evan
+        onBandFromDay: 3,  // PLACEHOLDER day: Evan
+        storyDay: 200,  // PLACEHOLDER story time: Evan
+        logTime: "[TIME: Evan]",
+        recording: .standIn,
+        width: .thin),
 ]

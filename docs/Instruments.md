@@ -16,7 +16,7 @@ Decisions from the Nov 6 evening session:
 7. **Confirmed:** App structure is **two places**: **the bench** (dial, waterfall and scope together on one page) and **the terminal** on its own page.
 8. **Confirmed:** **No login.** The app opens straight to the interface. Supersedes the login screen proposed earlier the same evening.
 9. **Confirmed:** The Notebook is a **computer terminal**, and only **the Physicist writes in it**: his entries appear over time. The listener does not type there. Supersedes the notebook / dial-glass / scale-margin location options in Transmission Rules §11.
-10. **Confirmed:** **No swiping between instruments.** All three stay on the bench at once.
+10. **Confirmed:** **No swiping between instruments.** All three stay on the bench at once. *Partly superseded Dec 24 (29): the bench keeps all three, and a second page, COMB, shows the analyzer and scope larger.*
 11. ~~**Confirmed:** **The dial is small**, carried mostly by haptics. Most of the screen goes to the waterfall and the scope.~~ **Superseded Nov 12** (15). Haptics stay. How much room each instrument gets is Open (§0).
 12. **Confirmed (direction):** **The Asunder can break into the terminal**, by way of the other instruments. Mechanics Open (§0).
 
@@ -54,6 +54,13 @@ Decisions from Dec 21 (Evan's note in the Figma wireframe). Newest wins.
    - **Confirmed (Dec 21, night):** the key is labelled **MARK/LOCK**, because it does both jobs.
    - *As built, placeholders:* the closer view draws the pinned transmission as two beams, CH 1 on top, with no cord needed. Building CLARITY clears the fuzz. It closes when you tune away and opens again when you come back. While TRIG plays, a line patched into the scope takes the screen back. MARK works only while locked, and pressing it again takes the pin off. **Confirmed (Dec 21):** the higher stand-in voice is Asunder's, on CH 2 (`ScopeTuning.closerViewVoices`).
 
+Decisions from Dec 24 (a roomier bench). Newest wins.
+29. **Confirmed (Dec 24):** **A page for hunting signals more precisely**, with only the joystick, the analyzer and the scope. The dial isn't on it, so the frequency and LOCK are large in the analyzer, and the frequency has another decimal. COMB is a working name (Evan's first thoughts were "Precise? Comb?"). (§4)
+   - *Why signals got thinner (Claude, Dec 24):* another decimal alone makes no room to hide anything. How wide a signal is does. About 770 of today's signals (0.35 MHz wide) fit side by side; at 0.03 MHz, about 9,000.
+   - **Confirmed (Dec 24):** **thin signals can be felt on the bench, but finding one takes COMB.** In Evan's words, "they should be able to be felt on the main screen but further searching would be needed to find it by using the comb feature."
+   - *As built, placeholders (Claude, Dec 24):* "felt" is a soft, dull swell in the hand as the wheel goes by, within about 0.12 MHz (`hintReachNotches`, `hintIntensity`). Evan (Dec 24) wants "either a soft buzz or some sort of audio cue which I will make myself": the buzz is in, and a file named `ThinHint.wav` in `Asunder/Audio` plays with it. **Open:** buzz, sound, or both. You land on it in COMB, at a span of 2 MHz or less. Once landed on, one stays caught on every page until you tune away. The test signal at 211.46 MHz is a placeholder.
+30. **Confirmed (Dec 24):** **The bench is the Physicist's, and the user happens upon it**, the way the protagonist of House of Leaves happens upon Navidson's manuscript. Moving parts around is bolting gear into their rack. Not built yet; screens are in Figma ("Roomier bench").
+
 ---
 
 ## 0. App structure
@@ -65,7 +72,7 @@ THE BENCH  ◄──►  THE TERMINAL
  dial
 ```
 
-- **The bench.** All three instruments on one page, so playing with one visibly moves the others (§1). No swiping. Drawn as real hardware (13).
+- **The bench.** All three instruments on one page, so playing with one visibly moves the others (§1). COMB (29) is a second page for finer hunting. Drawn as real hardware (13).
 - **Layout (Open since Nov 12).** All three stay on the bench at once (Confirmed). How much room each gets is Open now that the dial is a visible, real-looking control (15): three real-looking instruments on one phone screen is tight, and Evan wants it uncluttered. ~~Waterfall and scope take most of the screen. The dial is a small control under the thumb at the bottom; feel does the work, not size.~~ Superseded Nov 12.
 - **Dial form.** A wheel with no end stop is preferred (15). Proposed Nov 6: an edge-on thumbwheel, a strip you roll sideways like the tuning wheel on an old pocket radio, because a thumb rolls a strip more precisely than it turns a small circle. The frequency readout and needle sit with it. Open: edge-on wheel, face-on wheel, or knob; analyzer above scope, or side by side in landscape.
 - **The terminal.** Separate page. Entries by the Physicist appear over time. Somewhere to come back to and relate what you saw on the bench to what's written there.
@@ -135,6 +142,8 @@ Rules carried from Transmission Rules without change: the week and its three-day
 **Rearranged (Evan, Dec 23), to give the two screens more room.** The scope's four keys and the CLR / ENT gauge move to the left and the joystick sits beside them. The frequency is now glowing digits in a sunken window, like an old alarm clock's, in a strip above the scales with the LOCK lamp inside it and the MUTE key and ANLZ / SCOPE switch to its right. Evan left open whether the joystick or the readout goes beside the keys; the joystick is Claude's pick, because it's the same height as they are. The analyzer's zoom window moves to the lower right, over the spectrogram, and a saved marker's line is thinner, fainter and behind the trace (`markWidth`, `markOpacity`). Digit color: `readoutGlow` in `Look.swift`, a placeholder.
 
 **Smaller dial, bigger scope (Evan, Dec 24).** The wheel and the frequency digits are shorter, and the height they free goes to the scope's screen, so the analyzer and scope no longer split the room equally. Numbers: `wheelHeight` and `analyzerShare` in `BenchTuning`, `digitHeight` in `Look.swift`.
+
+**The COMB page, as built (Dec 24; decision 29).** You tune by dragging the analyzer's glass: the band sticks to your finger, under a needle that stays in the middle. SPAN sets how much band is on the glass (20, 5, 2 or 1 MHz), so it also sets how fine the drag is. Under the trace is a ruler of 100 teeth, with a tick for each; at 1 MHz a tooth is 0.01 MHz. LOCK is a plate that lights, and the glass gets an amber edge. The joystick is the bench's, geared down. The scope, MARK/LOCK, MUTE, FOCUS and TRIG/REC work as they do on the bench, and markers can sit closer together. Feel numbers: `CombTuning` and `thinSignalMHz` in `Tuning.swift`; the rules are in `AsunderCore/Sources/AsunderCore/Comb.swift`.
 
 ~~**Confirmed (Nov 12):** a real-world analog spectrum analyzer, drawn as real hardware, in keeping with the dial. Working read Evan accepted: a glowing CRT trace. On such a trace frequency runs across and energy goes up, and the dial's position would be marked on it the way the cursor was on the waterfall. Reference instruments are in Color.md.~~ Superseded Nov 20 (22).
 

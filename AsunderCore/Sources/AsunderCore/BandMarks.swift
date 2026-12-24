@@ -45,10 +45,11 @@ public struct BandMarks: Codable, Equatable {
     }
 
     /// The marker the dial is sitting on, if any: the nearest one within
-    /// BenchTuning.markReachNotches. Gives back its place in `marks`.
-    public func index(under dial: BandPosition) -> Int? {
+    /// `reach` notches (the COMB page passes a smaller one, so markers can sit
+    /// closer together there). Gives back its place in `marks`.
+    public func index(under dial: BandPosition, reach: Double = BenchTuning.markReachNotches) -> Int? {
         var best: Int?
-        var bestNotches = BenchTuning.markReachNotches
+        var bestNotches = reach
         for (i, mark) in marks.enumerated() {
             let notches = abs(dial.distance(to: mark.bandPosition)) / Tuning.detentSpacing
             if notches <= bestNotches {
@@ -60,8 +61,8 @@ public struct BandMarks: Codable, Equatable {
     }
 
     /// The marker the dial is sitting on, if any.
-    public func mark(under dial: BandPosition) -> BandMark? {
-        index(under: dial).map { marks[$0] }
+    public func mark(under dial: BandPosition, reach: Double = BenchTuning.markReachNotches) -> BandMark? {
+        index(under: dial, reach: reach).map { marks[$0] }
     }
 
     /// The MARK key was pressed with the dial at `dial`. If the dial is on a
@@ -70,9 +71,10 @@ public struct BandMarks: Codable, Equatable {
     /// one, so the marker lands dead on it). `now` is the time, in Unix seconds.
     /// `added` says which happened.
     public func pressing(dial: BandPosition, position: BandPosition,
-                         transmissionId: String?, now: Double) -> (marks: BandMarks, added: Bool) {
+                         transmissionId: String?, now: Double,
+                         reach: Double = BenchTuning.markReachNotches) -> (marks: BandMarks, added: Bool) {
         var next = self
-        if let here = index(under: dial) {
+        if let here = index(under: dial, reach: reach) {
             next.marks.remove(at: here)
             return (next, false)
         }

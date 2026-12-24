@@ -53,6 +53,32 @@ public enum TuningIn {
         dial.distance(to: position(of: entry)) / Tuning.detentSpacing
     }
 
+    /// How big a transmission is next to an ordinary, wide one: 1 for wide, a
+    /// small share for thin. A thin one is the same thing with every distance
+    /// shrunk by this much.
+    public static func sizeShare(_ entry: ScheduledTransmission) -> Double {
+        guard entry.width == .thin else { return 1 }
+        let wideHz = 2 * TuneInTuning.signalHalfWidthDetents * Tuning.detentSpacing * VHFBandDisplay().widthHz
+        return TuneInTuning.thinSignalMHz * 1e6 / wideHz
+    }
+
+    /// How far the dial is from a transmission, measured against its own size:
+    /// in notches for a wide one, in much smaller steps for a thin one. This is
+    /// the number that `clarity` and `stage` go by.
+    public static func ownDetentsAway(_ entry: ScheduledTransmission, dial: BandPosition) -> Double {
+        detentsAway(entry, dial: dial) / sizeShare(entry)
+    }
+
+    /// How clear a transmission is with the dial here: 1 dead on, toward 0 far away.
+    public static func clarity(_ entry: ScheduledTransmission, dial: BandPosition) -> Double {
+        clarity(detentsAway: ownDetentsAway(entry, dial: dial))
+    }
+
+    /// Which step of tuning in to it you're at.
+    public static func stage(_ entry: ScheduledTransmission, dial: BandPosition) -> SignalStage {
+        stage(detentsAway: ownDetentsAway(entry, dial: dial))
+    }
+
     /// How clear a transmission is from `detentsAway` notches off: 1 dead on, toward 0 far away.
     public static func clarity(detentsAway: Double) -> Double {
         bellStrength(distance: detentsAway, width: TuneInTuning.clarityWidthDetents)
@@ -66,11 +92,13 @@ public enum TuningIn {
 
     /// Which transmission on the band is nearest the dial, as its place in the
     /// schedule (`schedule[i]`), or nil if none is on the band.
+    /// `counting` can leave some out (the ones you can't land on right now).
     public static func nearest(dial: BandPosition, now: Double, clock: AsunderClock,
-                               schedule: [ScheduledTransmission] = transmissionSchedule) -> Int? {
+                               schedule: [ScheduledTransmission] = transmissionSchedule,
+                               counting: (ScheduledTransmission) -> Bool = { _ in true }) -> Int? {
         var best: Int?
         var bestAway = Double.infinity
-        for (i, entry) in schedule.enumerated() where isOnBand(entry, now: now, clock: clock) {
+        for (i, entry) in schedule.enumerated() where isOnBand(entry, now: now, clock: clock) && counting(entry) {
             let away = abs(detentsAway(entry, dial: dial))
             if away < bestAway {
                 best = i
@@ -122,14 +150,16 @@ public enum TuningIn {
     public static func power(of entry: ScheduledTransmission, at position: BandPosition,
                              bucket: Double, dial: BandPosition, now: Double) -> Double {
         let width = TuneInTuning.signalHalfWidthDetents
-        // Where this point is across the signal, in notches from its center.
-        let across = self.position(of: entry).distance(to: position) / Tuning.detentSpacing
-        let halfBucket = bucket / Tuning.detentSpacing / 2
+        // Where this point is across the signal, in notches from its center
+        // (smaller steps for a thin one, so the same recipe draws it thin).
+        let step = Tuning.detentSpacing * sizeShare(entry)
+        let across = self.position(of: entry).distance(to: position) / step
+        let halfBucket = bucket / step / 2
         let outside = max(0, abs(across) - halfBucket)
         if outside > width * 3 {
             return 0  // far from this transmission: it adds nothing here
         }
-        let clarity = clarity(detentsAway: detentsAway(entry, dial: dial))
+        let clarity = clarity(entry, dial: dial)
         // The smooth bump: what you see from far away.
         let smooth = bellStrength(distance: outside, width: width * 0.6)
         // The voiceprint, spread across the signal's width: its low end on the
@@ -171,7 +201,7 @@ public enum TuningIn {
         var clarity = 0.0
         let tuned = BandPosition(dial)
         for entry in transmissionSchedule where isOnBand(entry, now: now, clock: clock) {
-            clarity = max(clarity, self.clarity(detentsAway: detentsAway(entry, dial: tuned)))
+            clarity = max(clarity, self.clarity(entry, dial: tuned))
         }
         guard clarity > 0.001 else { return }  // nowhere near one (also catches a NaN)
         let keep = 1 - TuneInTuning.staticQuieting * clarity
@@ -184,9 +214,10 @@ public enum TuningIn {
 
     // MARK: The clues, as words
 
-    /// Where it lives, the way the dial's readout shows it: "207.4 MHz".
+    /// Where it lives, the way the readout shows it: "207.4 MHz", or with the
+    /// COMB page's second decimal for a thin one, "211.46 MHz".
     public static func dialLabel(_ entry: ScheduledTransmission) -> String {
-        "\(VHFBandDisplay.megahertz(entry.frequencyHz)) MHz"
+        "\(fixed(entry.frequencyHz / 1e6, decimals: entry.width == .thin ? 2 : 1)) MHz"
     }
 
     /// The header the Physicist writes on a field log entry: "207.4 MHz · 02:10".

@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 import AsunderCore
 
 /// THE SCOPE, WHOLE: its screen, its four keys and the CLARITY gauge, with the
@@ -32,8 +33,16 @@ struct ScopePanel: View {
     let haptics: Haptics
     /// Made by the bench, which decides what it works. Here it's only given a place.
     let joystick: Joystick
+    /// Where its keys are set. Shared, so they read the same on both pages.
+    let settings: ScopeKeys
+    /// How it's laid out: beside the bench's other parts, or on the COMB page.
+    var layout: Layout = .bench
+    /// COMB only, where the joystick's switch is part of this panel: called when it's flipped.
+    var onFlip: () -> Void = {}
 
-    @State private var keys = ScopePanelState.initial()
+    enum Layout { case bench, comb }
+
+    private var keys: ScopePanelState { settings.state }
 
     /// CLARITY is worked out many times a second, but the beam only needs
     /// redrawing when its sharpness has changed enough to see: this many steps
@@ -52,40 +61,82 @@ struct ScopePanel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            ScopeScreen(model: model, panel: panel)
-            HStack(spacing: 8) {
-                // Two keys to a row, stretched to the joystick's height.
-                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                    GridRow {
-                        ForEach(ScopePanelState.keys, id: \.self) { knob in
-                            BenchKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
-                                haptics.tick(strength: 0.4)
-                                keys = keys.tapping(knob)
-                            }
-                            .accessibilityLabel(Self.knobSpoken(knob))
-                            .accessibilityValue(keys.label(of: knob))
-                        }
-                    }
-                    GridRow {
-                        BenchKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
-                            // The lock pulse when it catches the signal, a soft tick when it doesn't.
-                            if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
-                        }
-                        BenchKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
-                            haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
-                        }
-                    }
-                }
-                ClarityGauge(state: clarity.state)
-                joystick
+            switch layout {
+            case .bench: benchLayout
+            case .comb: combLayout
             }
-            .frame(height: joystick.size)
         }
         .padding(8)
         .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))
         // A firm tap the moment FOCUS becomes ready, so you don't have to be looking.
         .onChange(of: clarity.canFocus) { _, ready in
             if ready && !clarity.state.held { haptics.tick(strength: 1) }
+        }
+    }
+
+    /// THE BENCH: the screen, then the keys, the gauge and the joystick in a row.
+    @ViewBuilder private var benchLayout: some View {
+        ScopeScreen(model: model, panel: panel)
+        HStack(spacing: 8) {
+            // Two keys to a row, stretched to the joystick's height.
+            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                GridRow { channelKeys }
+                GridRow {
+                    focusKey
+                    triggerKey
+                }
+            }
+            ClarityGauge(state: clarity.state)
+            joystick
+        }
+        .frame(height: joystick.size)
+    }
+
+    /// COMB: the gauge and CH keys stand beside the screen, and the joystick is
+    /// in the middle, so either thumb reaches it. FOCUS and TRIG are on its left,
+    /// and the two halves of its switch are on its right.
+    @ViewBuilder private var combLayout: some View {
+        HStack(spacing: 8) {
+            ScopeScreen(model: model, panel: panel)
+            VStack(spacing: 6) {
+                ClarityGauge(state: clarity.state)
+                channelKeys.fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: 62)  // the gauge's own width
+        }
+        HStack(spacing: 8) {
+            VStack(spacing: 6) {
+                focusKey
+                triggerKey
+            }
+            joystick
+            StickKeys(model: stickSwitch, onFlip: onFlip)
+        }
+        .frame(height: joystick.size)
+    }
+
+    /// CH 1 and CH 2.
+    private var channelKeys: some View {
+        ForEach(ScopePanelState.keys, id: \.self) { knob in
+            BenchKey(name: Self.knobName(knob), value: keys.label(of: knob)) {
+                haptics.tick(strength: 0.4)
+                settings.state = keys.tapping(knob)
+            }
+            .accessibilityLabel(Self.knobSpoken(knob))
+            .accessibilityValue(keys.label(of: knob))
+        }
+    }
+
+    private var focusKey: some View {
+        BenchKey(name: "FOCUS", value: focusValue, lamp: focusLamp) {
+            // The lock pulse when it catches the signal, a soft tick when it doesn't.
+            if clarity.pressFocus() { haptics.lock() } else { haptics.tick(strength: 0.2) }
+        }
+    }
+
+    private var triggerKey: some View {
+        BenchKey(name: "TRIG/REC", value: triggerValue, lamp: triggerLamp) {
+            haptics.tick(strength: trigger.press() == .nothing ? 0.2 : 0.8)
         }
     }
 
@@ -146,4 +197,11 @@ struct ScopePanel: View {
         case .trigger: return "Trigger level"
         }
     }
+}
+
+/// How the scope's CH keys are set. Kept in a class of its own (made once in
+/// Bench.swift) because the scope is on two pages, and it's the same scope.
+@Observable
+final class ScopeKeys {
+    var state = ScopePanelState.initial()
 }

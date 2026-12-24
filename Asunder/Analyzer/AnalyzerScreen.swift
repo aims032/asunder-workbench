@@ -161,17 +161,8 @@ struct AnalyzerScreen: View {
                 // its tip on the trace so it doesn't cover the signal.
                 let middle = (trace.points - 1) / 2
                 if trace.counts[middle] > 0 && traceHeight > 0 {
-                    let x = size.width / 2
-                    let r = 5.0
-                    // Its center: one tip above the trace, but never off the top of the glass.
-                    let y = max(r, Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight - r)
-                    var diamond = Path()
-                    diamond.move(to: CGPoint(x: x, y: y - r))
-                    diamond.addLine(to: CGPoint(x: x + r, y: y))
-                    diamond.addLine(to: CGPoint(x: x, y: y + r))
-                    diamond.addLine(to: CGPoint(x: x - r, y: y))
-                    diamond.closeSubpath()
-                    context.fill(diamond, with: .color(Colors.marker))
+                    let level = Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight
+                    context.fill(Self.diamond(x: size.width / 2, standingOn: level), with: .color(Colors.marker))
                 }
 
                 // THE ZOOM WINDOW (always on, BAND only): a box in the lower right corner,
@@ -207,6 +198,18 @@ struct AnalyzerScreen: View {
     static func depth(db: Double, referenceDb: Double) -> Double {
         let range = AnalyzerTuning.dbPerDivision * Double(AnalyzerTuning.divisions)
         return max(0, min(1, (referenceDb - db) / range))
+    }
+
+    /// The dial's marker: a diamond with its lower tip at `y`, but never off the
+    /// top of the glass.
+    static func diamond(x: CGFloat, standingOn y: CGFloat) -> Path {
+        let r: CGFloat = 5
+        let y = max(r, y - r)
+        var path = Path()
+        path.addLines([CGPoint(x: x, y: y - r), CGPoint(x: x + r, y: y),
+                       CGPoint(x: x, y: y + r), CGPoint(x: x - r, y: y)])
+        path.closeSubpath()
+        return path
     }
 
     /// The 10 x 10 grid over the trace's part of the screen.

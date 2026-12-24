@@ -30,10 +30,10 @@ final class ClarityModel {
     @ObservationIgnored private var exact: BandEntropy
     /// Where the joystick is, down to up: -1 to 1. The joystick writes it.
     @ObservationIgnored var stickUp: Double = 0
-    /// Whether the bench (and so the scope) is the page on screen. Screens.swift
-    /// writes it. On the DESK page you aren't looking at the scope, so that
+    /// Whether the page on screen has the scope on it (BENCH and COMB do).
+    /// Bench.swift writes it. On the DESK page you aren't looking at the scope, so that
     /// counts as looking elsewhere and ENTROPY can fall.
-    @ObservationIgnored var benchOnScreen = true
+    @ObservationIgnored var scopeOnScreen = true
 
     @ObservationIgnored private let tuneIn: TuneInWatcher
     @ObservationIgnored private var last = Date()
@@ -89,7 +89,7 @@ final class ClarityModel {
         exact = dt > BenchTuning.entropyGapSeconds
             ? exact.returned(after: dt, day: day)
             : exact.stepped(by: dt, rawUp: stickUp, locked: locked,
-                            notchesFromSignal: benchOnScreen ? tuneIn.status.detentsAway : .infinity,
+                            notchesFromSignal: scopeOnScreen ? tuneIn.status.detentsAway : .infinity,
                             day: day, nearestId: tuneIn.status.nearestId)
         // The gauge on screen is the one for the transmission the dial is nearest.
         let after = exact.gauge

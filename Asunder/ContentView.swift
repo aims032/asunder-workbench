@@ -11,6 +11,8 @@ import AsunderCore
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
+    /// False while the COMB page has the scope (Screens.swift).
+    var drawsScope = true
     @Environment(\.scenePhase) private var scenePhase
     private let clock = AsunderClock()
     private let display = currentBandDisplay
@@ -34,9 +36,7 @@ struct ContentView: View {
                         .frame(height: room * CGFloat(BenchTuning.analyzerShare))
                         .padding(.top, 10)
                         .padding(.bottom, 12)
-                    ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
-                               stickSwitch: bench.stickSwitch,
-                               haptics: bench.haptics, joystick: joystick)
+                    scope
                         .frame(height: room * CGFloat(1 - BenchTuning.analyzerShare))
                         .padding(.bottom, 8)
                 }
@@ -54,11 +54,7 @@ struct ContentView: View {
 
                 // Which instrument the joystick works. Flipping it lets go of
                 // whatever the stick was doing for the other one.
-                StickSwitch(model: bench.stickSwitch) {
-                    dial.stickAcross = 0
-                    bench.clarity.stickUp = 0
-                    bench.haptics.tick()
-                }
+                StickSwitch(model: bench.stickSwitch) { bench.stickSwitchFlipped() }
             }
             .padding(.horizontal, 10)
 
@@ -91,15 +87,13 @@ struct ContentView: View {
         }
     }
 
-    /// The joystick. It sits beside the scope's keys (ScopePanel), but it works
-    /// whichever instrument the switch picks.
-    private var joystick: Joystick {
-        Joystick(size: CGFloat(BenchTuning.joystickSize),
-                 onEdge: { bench.haptics.tick(strength: Float(BenchTuning.stickEdgeTapStrength)) }) { across, up in
-            // One job at a time: the switch decides which (ANLZ tunes, SCOPE sets CLARITY).
-            let push = bench.stickSwitch.target.routed(across: across, up: up)
-            dial.stickAcross = push.across
-            bench.clarity.stickUp = push.up
+    @ViewBuilder private var scope: some View {
+        if drawsScope {
+            ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                       stickSwitch: bench.stickSwitch, haptics: bench.haptics,
+                       joystick: Joystick(bench: bench), settings: bench.scopeKeys)
+        } else {
+            Color.clear
         }
     }
 
