@@ -134,6 +134,8 @@ Rules carried from Transmission Rules without change: the week and its three-day
 
 **Rearranged (Evan, Dec 23), to give the two screens more room.** The scope's four keys and the CLR / ENT gauge move to the left and the joystick sits beside them. The frequency is now glowing digits in a sunken window, like an old alarm clock's, in a strip above the scales with the LOCK lamp inside it and the MUTE key and ANLZ / SCOPE switch to its right. Evan left open whether the joystick or the readout goes beside the keys; the joystick is Claude's pick, because it's the same height as they are. The analyzer's zoom window moves to the lower right, over the spectrogram, and a saved marker's line is thinner, fainter and behind the trace (`markWidth`, `markOpacity`). Digit color: `readoutGlow` in `Look.swift`, a placeholder.
 
+**Smaller dial, bigger scope (Evan, Dec 24).** The wheel and the frequency digits are shorter, and the height they free goes to the scope's screen, so the analyzer and scope no longer split the room equally. Numbers: `wheelHeight` and `analyzerShare` in `BenchTuning`, `digitHeight` in `Look.swift`.
+
 ~~**Confirmed (Nov 12):** a real-world analog spectrum analyzer, drawn as real hardware, in keeping with the dial. Working read Evan accepted: a glowing CRT trace. On such a trace frequency runs across and energy goes up, and the dial's position would be marked on it the way the cursor was on the waterfall. Reference instruments are in Color.md.~~ Superseded Nov 20 (22).
 
 ~~**Open: does it keep a history?** A real analog analyzer draws one live trace and keeps nothing but the glow of the tube. The Nov 6 design below was a *waterfall*, a scrolling picture of the recent past, and four things lean on that history:

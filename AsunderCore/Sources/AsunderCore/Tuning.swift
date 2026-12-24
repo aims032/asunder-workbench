@@ -1026,10 +1026,15 @@ public enum BenchTuning {
     /// the "stop, that's all there is" you'd feel on a real stick. 0 = no tap.
     public static let stickEdgeTapStrength: Double = 0.5
 
+    /// How tall the wheel under your thumb is, in screen points. It was 72;
+    /// Evan asked for a smaller dial and a bigger scope (Dec 24). Smaller =
+    /// more room for the two screens. Under 44 a thumb starts to miss it.
+    public static let wheelHeight: Double = 54
+
     /// How much of the room above the frequency window the analyzer gets, 0 to 1; the
-    /// scope gets the rest. 0.5 = equal (it was 0.6; the bigger joystick's
-    /// room came out of the analyzer, as Evan asked).
-    public static let analyzerShare: Double = 0.5
+    /// scope gets the rest. The two were equal (0.5) until the smaller wheel
+    /// and digits freed some height, which all went to the scope (Evan, Dec 24).
+    public static let analyzerShare: Double = 0.475
 
     /// How long the stick takes to spring back to the middle when let go, in seconds.
     public static let stickReturnSeconds: Double = 0.08

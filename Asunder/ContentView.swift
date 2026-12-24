@@ -75,7 +75,7 @@ struct ContentView: View {
 
             // To try another dial form, swap EdgeWheelForm() for it here.
             DialView(model: dial, form: EdgeWheelForm())
-                .frame(height: 72)
+                .frame(height: CGFloat(BenchTuning.wheelHeight))
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 8)

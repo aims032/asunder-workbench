@@ -67,7 +67,7 @@ enum Look {
 
     /// How tall the digits in the frequency window are, in points. They're drawn,
     /// not lettered in a font (Dial/ReadoutWindow.swift).
-    static let digitHeight: CGFloat = 40
+    static let digitHeight: CGFloat = 30
     /// Names and settings on keys, switches, lamps and gauges.
     static let engraved = Font.system(size: 11, design: .monospaced)
     /// Numbers and words on the glass of a screen, and on the band's scales.
