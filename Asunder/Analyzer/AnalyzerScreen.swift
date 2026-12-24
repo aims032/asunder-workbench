@@ -157,12 +157,14 @@ struct AnalyzerScreen: View {
                 }
                 context.stroke(tracePath, with: .color(Colors.trace), lineWidth: 1.2)
 
-                // The marker: a diamond on the trace where the dial is (the middle).
+                // The marker: a diamond where the dial is (the middle), standing with
+                // its tip on the trace so it doesn't cover the signal.
                 let middle = (trace.points - 1) / 2
                 if trace.counts[middle] > 0 && traceHeight > 0 {
                     let x = size.width / 2
-                    let y = Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight
                     let r = 5.0
+                    // Its center: one tip above the trace, but never off the top of the glass.
+                    let y = max(r, Self.depth(db: trace.values[middle], referenceDb: reference) * traceHeight - r)
                     var diamond = Path()
                     diamond.move(to: CGPoint(x: x, y: y - r))
                     diamond.addLine(to: CGPoint(x: x + r, y: y))
