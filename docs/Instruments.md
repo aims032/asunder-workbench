@@ -38,7 +38,7 @@ Decisions from Nov 20 (Phase 3, the analyzer). Newest wins.
 22. **Confirmed (Nov 20):** **The analyzer is a hybrid of digital and analog**, modeled on the **Keysight N9032B** (a modern swept signal analyzer: a big digital screen in a hardware chassis with hard keys and a rotary knob). It supersedes "a real-world analog instrument, a glowing CRT trace" (16). The trace still glows. (§4)
 23. **Confirmed (Nov 20):** **The analyzer's trace is swept from the band**, not taken from the speaker. For each point across the screen it computes the energy there from the same clock and laws as the sound, so it works at any span and every phone draws the same picture. Supersedes the Nov 6 "FFT over the mixed output" (§10): the phone's sound only holds 0 to 24 kHz, so an FFT of it could show only a sliver of the wide band. (§4)
 24. **Confirmed (Nov 20):** **The analyzer keeps a history, as a spectrogram**: a second view under (or instead of) the trace, one row per past sweep. It answers "does it keep a history?" the digital way, not on paper. (§4, Open 12)
-25. **Confirmed (Nov 20):** **Layout: the analyzer on top, the dial at the bottom**, portrait. Room for the scope is still to be found. In Phase 3 the screen is built properly (it's display, not artwork); the chassis, keys and knob are plain placeholders for Evan's art. (§0)
+25. **Confirmed (Nov 20):** **Layout: the analyzer on top, the dial at the bottom**, portrait. Room for the scope is still to be found (a placeholder split is in the build since Nov 20, §5). In Phase 3 the screen is built properly (it's display, not artwork); the chassis, keys and knob are plain placeholders for Evan's art. (§0)
 
 ---
 
@@ -157,6 +157,14 @@ Two modes.
 **Lissajous mode.** Two cursors on the band, the scope plots one against the other. If the two frequencies are in a simple ratio (2:3, 3:4, 1:2) the trace closes into a clean figure. Most pairs draw a smear. Knobs: the two cursors, phase, persistence (how long the trace lingers).
 
 The closed figure is the loop, ∮, drawn by the signal itself. It belongs in this story because of that.
+
+**As built (Nov 20, React Native; a first pass Evan has not seen yet, so everything here stays Proposed).** Both modes, on the bench between the analyzer and the dial. Feel numbers: `ScopeTuning` in `AsunderRN/src/core/Tuning.ts`.
+
+- *Where its signal comes from.* The scope runs its own copy of the receiver's signal chain, aimed at the dial and the shared clock, so it draws what the speaker is playing (same static color, same whistle, same day-turn dropout) without taking anything from the audio thread. The same choice as the analyzer's (23). Only the individual grains of hiss differ.
+- *Time mode.* Timebase 100 µs to 5 ms per square (1-2-5 steps), gain 10 to 500 mV per square, trigger level set on the screen with a little hysteresis, and an auto trigger so there is always a trace. Off the Carrier it is what the static looks like; on it, the hum stands still through the fuzz. "Volts" is a placeholder unit (1 V = the loudest the sound can be).
+- *X-Y mode.* The dial moves the dot sideways and a second cursor ("CH 2") moves it up and down. Knobs: the cursor (pressing CH 2 twice brings it to the dial), phase, persistence, gain. The two tones are lined up with the shared clock at the start of every sweep, so a pair in an exact ratio holds still and looks the same on every phone, and a near miss tumbles. Both signals go through a bandwidth limit (1.2 kHz, `xyBandwidthHz`) because raw hiss scribbles over any figure.
+- *What it can show today.* The only tone on the band is the Carrier, whose whistle changes pitch with distance. So the only figures are made by putting the two cursors at different distances from the Carrier, and landing on an exact ratio by hand is mostly luck. X-Y is a toy until the band has tones at chosen ratios (§3, on hold).
+- *Not built, because it isn't decided:* the Signs, any notice that a figure has closed, keeping anything (§6); which real oscilloscope it is modeled on (Open 14; the green trace and the single line of settings under the tube are stand-ins); how much room it gets (§0; `ScopeTuning.benchShare`).
 
 ---
 

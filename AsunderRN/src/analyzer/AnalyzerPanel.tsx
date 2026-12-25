@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
+import { PanelKey } from '../controls/PanelKey';
 import type { BandPosition } from '../core';
-import { MONOSPACED_FONT } from '../fonts';
 import { hapticTick } from '../haptics/Haptics';
 import {
   bandWidthHz,
@@ -29,31 +29,9 @@ import { Knob } from './Knob';
 // THE ANALYZER AS A WHOLE INSTRUMENT: the screen, a row of keys under it, and
 // the big knob. The chassis, keys and knob are PLAIN PLACEHOLDERS (Confirmed
 // Nov 20: "screen real, chassis plain"); Evan's artwork for them comes in
-// Phase 4. Each key's look is in PanelKey, apart from what it does.
+// Phase 4. Each key's look is in PanelKey (src/controls), apart from what it does.
 
 const KNOB_SIZE = 64;
-
-/** Placeholder key: a plain box with its name, and its setting under it. Lit when active. */
-function PanelKey({
-  name,
-  value,
-  lit,
-  onPress,
-}: {
-  name: string;
-  value: string;
-  lit: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} style={[styles.key, lit && styles.keyLit]}>
-      <Text style={styles.keyName}>{name}</Text>
-      <Text style={styles.keyValue} numberOfLines={1}>
-        {value}
-      </Text>
-    </Pressable>
-  );
-}
 
 export function AnalyzerPanel({
   model,
@@ -145,29 +123,5 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: 4,
-  },
-  key: {
-    flex: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 2,
-    borderRadius: 4,
-    backgroundColor: '#2e3134',
-    borderWidth: 1,
-    borderColor: '#2e3134',
-    alignItems: 'center',
-  },
-  keyLit: {
-    borderColor: '#ffb020', // amber: "this is what the knob changes"
-  },
-  keyName: {
-    fontFamily: MONOSPACED_FONT,
-    fontSize: 9,
-    color: '#d9d9d9',
-  },
-  keyValue: {
-    fontFamily: MONOSPACED_FONT,
-    fontSize: 8,
-    color: '#8e8e93',
-    marginTop: 2,
   },
 });

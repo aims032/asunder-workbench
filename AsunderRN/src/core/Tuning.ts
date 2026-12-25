@@ -500,3 +500,144 @@ export const AnalyzerTuning = {
    */
   knobDegreesPerStep: 24,
 };
+
+// THE OSCILLOSCOPE'S FEEL NUMBERS
+//
+// In their own list for the same reason as the analyzer's: the Swift app has
+// no scope, and SwiftParity checks that Tuning matches Tuning.swift name for
+// name. Change them freely, they don't change the shared world.
+//
+// Units: the scope measures the same signal the speaker plays, where the
+// loudest possible sound runs from -1 to +1. The scope calls that "volts"
+// (1 V = full scale). That name is a placeholder: nothing in the docs says
+// what the scope's units are.
+export const ScopeTuning = {
+  // MARK: The picture
+
+  /**
+   * How many grid squares the screen has, across and up. 10 x 8 is what
+   * nearly every real oscilloscope has.
+   */
+  divisionsAcross: 10,
+  divisionsUp: 8,
+
+  /**
+   * How much of the bench's height the scope takes, next to the analyzer's 1.
+   * 0.7 = a good deal shorter than the analyzer. (Placeholder: how much room
+   * each instrument gets is Open, Instruments §0.)
+   */
+  benchShare: 0.7,
+
+  /** How soft the glow around the trace is, in points. 0 = a bare line. */
+  traceGlow: 3,
+
+  /** How bright the glow is, 0...1. */
+  traceGlowOpacity: 0.5,
+
+  // MARK: Time mode (the waveform at the dial)
+
+  /**
+   * The timebase settings the knob steps through, in seconds per grid square,
+   * quickest first (a 1-2-5 series, like the real thing). The whole screen
+   * shows divisionsAcross of these: at 0.001 that's 10 ms, which is about one
+   * and a half cycles of the Carrier's hum. Slower settings than the last one
+   * cost more work per sweep (see samplesPerSecond).
+   */
+  timeSteps: [0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005],
+
+  /** The timebase when the app opens (one of timeSteps). */
+  startTime: 0.002,
+
+  /**
+   * The gain settings the knob steps through, in volts per grid square,
+   * most zoomed-in first. Smaller = the wave drawn taller.
+   */
+  voltSteps: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5],
+
+  /** The gain when the app opens (one of voltSteps). */
+  startVolts: 0.1,
+
+  /**
+   * How far one notch of the knob moves the trigger level, in grid squares.
+   * The level is measured on the screen (0 = the middle line), the way an
+   * analog scope's is, so it stays put when the gain changes.
+   */
+  triggerStepDivisions: 0.25,
+
+  /**
+   * The trigger level when the app opens, in grid squares above the middle.
+   * One square up sits above most of the hiss and catches the Carrier's
+   * wave once per cycle, so it stands still.
+   */
+  startTriggerDivisions: 1,
+
+  /**
+   * How far below the trigger level the signal has to dip before it can
+   * trigger again, in grid squares. It stops hiss riding on a wave from
+   * setting the sweep off early. Bigger = steadier on a noisy wave, but small
+   * waves stop triggering at all. 0 = any wiggle across the level counts.
+   */
+  triggerHysteresisDivisions: 1,
+
+  // MARK: X-Y mode (one place on the band against another)
+
+  /**
+   * The persistence settings the knob steps through, in seconds: how much of
+   * the recent past the glowing dot leaves on the screen. Short = a short
+   * stroke of the figure; long = the whole figure, and more fuzz with it.
+   */
+  persistSteps: [0.005, 0.01, 0.02, 0.05],
+
+  /** The persistence when the app opens (one of persistSteps). */
+  startPersist: 0.02,
+
+  /**
+   * X-Y mode's bandwidth limit, in Hz (real scopes have a "BW limit" switch
+   * for the same reason). Hiss scribbles all over an X-Y picture, so both
+   * signals are smoothed the same way before they're drawn: tones well below
+   * this come through, the hiss above it is taken off.
+   * Smaller = cleaner figures, but high whistles shrink toward a dot.
+   * Bigger = more of the whistle's size, more scribble. 0 = no limit (raw).
+   */
+  xyBandwidthHz: 1_200,
+
+  /**
+   * How far one notch of the knob moves the second cursor, in detents.
+   * Small, because near the Carrier a twentieth of a detent already changes
+   * the whistle by about 17 Hz, and a figure only holds still when the two
+   * pitches are in an exact ratio. (To move the cursor a long way, tune the
+   * dial there and press CH 2 twice.)
+   */
+  cursorStepDetents: 0.05,
+
+  /** How far one notch of the knob turns the phase, in degrees. 15 = 24 notches a full turn. */
+  phaseStepDegrees: 15,
+
+  // MARK: How hard it works
+
+  /**
+   * The sample rate the scope's own copy of the receiver runs at. The same
+   * as the phone's sound (48,000 a second), so the scope shows what the
+   * speaker plays.
+   */
+  sampleRate: 48_000,
+
+  /**
+   * How many samples of signal the scope works out per second, at most. This
+   * is its share of the phone's effort: the sound itself is 48,000 a second.
+   * Bigger = more sweeps a second at slow timebases, more battery, and more
+   * risk of the dial stuttering. At 24,000 the slowest timebase redraws
+   * about five times a second and the quick ones every frame.
+   */
+  samplesPerSecond: 24_000,
+
+  /** The most samples worked out in one frame, so a long pause never makes one frame slow. */
+  maxSamplesPerFrame: 600,
+
+  /**
+   * In X-Y mode, how many samples are thrown away at the start of each
+   * sweep while the filters settle (the two tones are lined up with the
+   * clock just before, which jolts them).
+   */
+  settleSamples: 128,
+};

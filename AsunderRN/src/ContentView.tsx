@@ -5,19 +5,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnalyzerPanel } from './analyzer/AnalyzerPanel';
 import type { Bench } from './Bench';
 import { ClockLine } from './ClockLine';
-import { currentBandDisplay } from './core';
+import { currentBandDisplay, ScopeTuning } from './core';
 import { BandScaleView } from './dial/BandScaleView';
 import { DIAL_START } from './dial/DialModel';
 import { DialView } from './dial/DialView';
 import { EdgeWheelForm } from './dial/EdgeWheelForm';
 import { Readout } from './Readout';
+import { ScopePanel } from './scope/ScopePanel';
 
 /**
  * The bench, placeholder layout: the clock up top, the spectrum analyzer
- * taking most of the screen (Confirmed Nov 20: analyzer on top, dial at the
- * bottom), then the readout, scale and wheel under the thumb. Plain drawings
- * only: the real look is Evan's artwork in Phase 4. Room for the scope is
- * still to be found (Instruments §0).
+ * (Confirmed Nov 20: analyzer on top, dial at the bottom), the scope under
+ * it, then the readout, scale and wheel under the thumb. All three
+ * instruments stay on the one page (Confirmed, Instruments 10). Plain
+ * drawings only: the real look is Evan's artwork in Phase 4.
+ *
+ * How much room each instrument gets is Open (Instruments §0). The split
+ * here is a placeholder: the analyzer takes 1 share of the height and the
+ * scope ScopeTuning.benchShare.
  */
 export function ContentView({ bench }: { bench: Bench }) {
   const display = currentBandDisplay;
@@ -48,6 +53,10 @@ export function ContentView({ bench }: { bench: Bench }) {
         <AnalyzerPanel model={bench.analyzer} needle={dial.needle} />
       </View>
 
+      <View style={styles.scope}>
+        <ScopePanel model={bench.scope} needle={dial.needle} />
+      </View>
+
       <Readout needle={dial.needle} display={display} startAt={DIAL_START} />
 
       <View style={styles.scale}>
@@ -75,6 +84,11 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 10,
     marginTop: 10,
+  },
+  scope: {
+    flex: ScopeTuning.benchShare,
+    marginHorizontal: 10,
+    marginTop: 8,
     marginBottom: 12,
   },
   scale: {
