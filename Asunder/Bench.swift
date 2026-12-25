@@ -30,6 +30,8 @@ final class Bench {
     let mark: MarkModel
     /// The switch beside the joystick: which instrument the stick works.
     let stickSwitch = StickSwitchModel()
+    /// What's chosen on the settings page.
+    let settings = SettingsModel()
     /// How the scope's CH keys are set.
     let scopeKeys = ScopeKeys()
     /// How the bench's parts are arranged, and the drawer (Rack/RackModel.swift).
@@ -102,6 +104,7 @@ final class Bench {
         self.page = page
         // Gears the dial for COMB, or back.
         comb.isShowing = page == .comb
+        if page != .desk { comb.isLaidOut = page == .comb }
         updateWhatShows()
     }
 

@@ -5,7 +5,8 @@ import AsunderCore
 enum Page {
     /// The whole bench: dial, analyzer, scope.
     case bench
-    /// The page for hunting: a finer analyzer, the scope and the joystick (Asunder/Comb).
+    /// The bench turned into its hunting arrangement: a finer analyzer, the scope
+    /// and the joystick (Asunder/Comb, Rack/RackView.swift).
     case comb
     /// The switchboard and the printer.
     case desk

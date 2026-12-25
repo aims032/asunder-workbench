@@ -11,6 +11,9 @@ final class CombModel {
     private(set) var comb = Comb()
     /// A second analyzer, always on the band, sweeping only while the page shows.
     let analyzer: AnalyzerModel
+    /// Whether the bench is turned into COMB. It stays how it was while you're on the
+    /// desk, so coming back doesn't replay the change.
+    var isLaidOut = false
     @ObservationIgnored private let dial: DialModel
 
     init(dial: DialModel, start: BandPosition) {

@@ -43,3 +43,24 @@ jobs:
         run: |
           plist=build/Build/Products/Debug-iphonesimulator/Asunder.app/Info.plist
           plutil -extract UIBackgroundModes json -o - "$plist" | tee /dev/stderr | grep -q '"audio"'
+      - name: TEMPORARY screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/Asunder.app
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $ID || true
+          xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID $APP
+          BUNDLE=$(plutil -extract CFBundleIdentifier raw $APP/Info.plist)
+          shot() {
+            xcrun simctl io $ID screenshot s.png
+            sips -Z 1100 -s format jpeg -s formatOptions 50 s.png --out s.jpg >/dev/null
+            base64 -i s.jpg | tr -d '\n' | fold -w 3000 | sed "s/^/SHOT-$1 /"; echo
+          }
+          for P in bench comb left settings; do
+            SIMCTL_CHILD_SHOT=$P xcrun simctl launch --terminate-running-process $ID $BUNDLE
+            sleep 45
+            shot $P
+          done
+          SIMCTL_CHILD_SHOT=glide xcrun simctl launch --terminate-running-process $ID $BUNDLE
+          sleep 40
+          for N in 1 2 3 4 5; do shot glide$N; sleep 4; done

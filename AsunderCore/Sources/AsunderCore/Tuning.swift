@@ -1214,9 +1214,9 @@ public enum CombTuning {
     /// strength is a buzz.
     public static let tickStrength: Double = 0.5
 
-    /// How the page's height is shared: the analyzer's part of what's left above
-    /// the joystick, 0 to 1. The scope gets the rest.
-    public static let analyzerShare: Double = 0.6
+    /// How long the bench takes to turn into COMB and back, in seconds. The parts
+    /// glide and grow in place. Longer = heavier gear; 0 = an instant cut.
+    public static let glideSeconds: Double = 0.35
 
     /// How much of the glass the trace gets, 0 to 1. The ruler sits under it and
     /// the spectrogram takes the rest.
@@ -1240,6 +1240,8 @@ public enum RackTuning {
     ]
 
     /// The parts that also come in a big size, and how many slots that takes.
+    /// COMB uses the big analyzer and the big scope with the joystick's 4, so those
+    /// three can't add up to more than `slots`.
     public static let bigSlots: [RackPart: Int] = [.analyzer: 12, .scope: 8, .wheel: 4]
 
     /// The space between one part and the next, in points.

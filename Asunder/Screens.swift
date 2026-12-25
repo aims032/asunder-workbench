@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// The app's screens: the bench (dial, analyzer, scope), COMB (the same
-/// analyzer and scope for finer hunting) and the desk (switchboard, printer),
-/// with the placeholder page switch on top.
+/// The app's screens: the bench (dial, analyzer, scope) and the desk
+/// (switchboard, printer), with the placeholder page switch on top.
 ///
-/// The bench and the desk stay built the whole time; when you're not on one
-/// it's only hidden. That way the analyzer keeps its picture and the switchboard keeps
-/// its cables when you flip between them. COMB is built when you open it: what
-/// it has to remember is kept in Bench, and there should only be one scope
-/// drawing at a time.
+/// COMB isn't a screen of its own. It's the bench with its analyzer, scope and
+/// joystick rearranged for finer hunting, so they glide from one to the other
+/// (Rack/RackView.swift).
+///
+/// Both screens stay built the whole time; the one you're not on is only
+/// hidden. That way the analyzer keeps its picture and the switchboard keeps
+/// its cables when you flip between them.
 struct Screens: View {
     let bench: Bench
     @State private var page: Page = .bench
@@ -24,16 +25,19 @@ struct Screens: View {
                 if bench.rack.isOpen { RackBar(model: bench.rack) }
             }
             ZStack {
-                ContentView(bench: bench, drawsScope: page != .comb)
-                    .opacity(page == .bench ? 1 : 0)
-                    .allowsHitTesting(page == .bench)
-                if page == .comb {
-                    CombScreen(bench: bench)
-                }
+                ContentView(bench: bench)
+                    .opacity(page != .desk ? 1 : 0)
+                    .allowsHitTesting(page != .desk)
                 DeskScreen(bench: bench)
                     .opacity(page == .desk ? 1 : 0)
                     .allowsHitTesting(page == .desk)
             }
+        }
+        .onAppear {
+            let shot = ProcessInfo.processInfo.environment["SHOT"] ?? ""
+            bench.settings.stickSide = shot == "left" ? .left : .right
+            if shot == "comb" || shot == "left" { page = .comb }
+            if shot == "glide" { DispatchQueue.main.asyncAfter(deadline: .now() + 35) { page = .comb } }
         }
         .onChange(of: page, initial: true) { _, page in
             bench.turned(to: page)

@@ -9,14 +9,25 @@ import AsunderCore
 /// unscrew it, and drag it. RackModel has how that works; this file only turns
 /// slots into points and touches into slots.
 ///
-/// The parts are the same live instruments in both states. They're drawn once
+/// COMB is this same rack: the analyzer, scope and joystick glide and grow into
+/// COMB's arrangement (Rack.forComb), and the dial's parts fade out under them.
+///
+/// The parts are the same live instruments in every state. They're drawn once
 /// and only moved, so nothing restarts when you rearrange them.
 struct RackView: View {
     let bench: Bench
-    /// False while the COMB page has the scope (Screens.swift).
-    let drawsScope: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var model: RackModel { bench.rack }
+    /// True while the bench is turned into COMB.
+    private var isComb: Bool { bench.comb.isLaidOut }
+    /// What's on screen when nothing is in your hand.
+    private var rack: Rack { isComb ? model.rack.forComb : model.rack }
+    /// How the parts move between the bench and COMB. They cut straight there if the
+    /// phone is set to reduce motion.
+    private var glide: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 30)
+    }
 
     /// True from the moment a finger comes down until it lifts. It goes back to
     /// false by itself even if iOS takes the touch away (a phone call, say).
@@ -40,6 +51,7 @@ struct RackView: View {
                 }
             }
             .animation(.easeInOut(duration: RackTuning.slideSeconds), value: model.isOpen)
+            .animation(glide, value: isComb)
         }
     }
 
@@ -57,7 +69,7 @@ struct RackView: View {
     private var shown: [Shown] {
         let hand = model.hand
         let held = hand.flatMap { $0.fromRack ? $0.gear : nil }
-        var shown = (hand?.preview ?? model.rack).mounted
+        var shown = (hand?.preview ?? rack).mounted
             // What's in your hand is drawn there, not in the rack.
             .filter { $0.gear != hand?.gear || hand?.isLifted != true }
             .map { Shown(gear: $0.gear, top: Double($0.top), isLoose: $0.gear == held, isLifted: false) }
@@ -72,7 +84,7 @@ struct RackView: View {
         ZStack(alignment: .top) {
             Color.clear
             if !model.isOpen {
-                ForEach(model.rack.gaps, id: \.lowerBound) { gap in
+                ForEach(rack.gaps, id: \.lowerBound) { gap in
                     BlankPlate()
                         .frame(height: layout.height(slots: gap.count))
                         .padding(.horizontal, 10)
@@ -82,7 +94,7 @@ struct RackView: View {
             }
             ForEach(shown) { part in
                 RackPartView(bench: bench, gear: part.gear, height: layout.height(slots: part.gear.slots),
-                             drawsScope: drawsScope)
+                             rack: rack, isComb: isComb)
                     .padding(.horizontal, 10)
                     .opacity(model.isOpen && !part.isLifted ? RackTuning.openBrightness : 1)
                     // So nothing shows through a part that has no faceplate.
@@ -91,9 +103,13 @@ struct RackView: View {
                     .rotationEffect(.degrees(part.isLifted ? RackTuning.liftTiltDegrees : 0))
                     .scaleEffect(part.isLifted ? RackTuning.liftScale : 1)
                     .offset(y: layout.y(slot: part.top))
-                    // A lifted part sticks to the finger. Everything else slides.
-                    .animation(part.isLifted ? nil : .easeOut(duration: RackTuning.slideSeconds), value: part.top)
-                    .zIndex(part.isLifted ? 1 : 0)
+                    // A lifted part sticks to the finger, and the others slide out of its
+                    // way. With the rack closed, the only thing that moves them is COMB.
+                    .animation(part.isLifted ? nil : model.isOpen ? .easeOut(duration: RackTuning.slideSeconds) : glide,
+                               value: part.top)
+                    // The dial's parts are at the back, so COMB's glide over them.
+                    .zIndex(part.isLifted ? 2 : Rack.combParts.contains(part.gear.part) ? 1 : 0)
+                    .transition(.opacity)
             }
         }
         .allowsHitTesting(!model.isOpen)

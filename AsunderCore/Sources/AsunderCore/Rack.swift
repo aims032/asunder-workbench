@@ -183,6 +183,27 @@ public struct Rack: Equatable {
         return self
     }
 
+    // MARK: COMB
+
+    /// The parts COMB uses, in the order they were found.
+    public static let combParts: [RackPart] = [.analyzer, .scope, .stick]
+
+    /// The rack as COMB shows it: the same analyzer, scope and joystick, in the
+    /// order you have them on the bench, with the two screens in their big sizes.
+    /// The dial's parts step aside. Something COMB needs that's in your drawer comes
+    /// out for it, and then they're in the order they were found.
+    /// It's only a way of showing the rack. Your own arrangement isn't changed.
+    public var forComb: Rack {
+        let yours = mounted.map(\.part).filter(Self.combParts.contains)
+        var top = 0
+        return Rack(mounted: (yours.count == Self.combParts.count ? yours : Self.combParts).map { part in
+            let big = RackGear(part, .big)
+            let gear = big.slotsIfMade == nil ? RackGear(part) : big
+            defer { top += gear.slots }
+            return MountedGear(gear, top: top)
+        })
+    }
+
     private static func slots(_ gear: [MountedGear]) -> Int { gear.reduce(0) { $0 + $1.gear.slots } }
 
     // MARK: Which controls go where
@@ -195,19 +216,16 @@ public struct Rack: Equatable {
     public enum StickPanel {
         /// As found: the scope's four keys, the gauge, the joystick.
         case scopeKeys
-        /// FOCUS and TRIG, the joystick, and its two switch keys (as on COMB). The
-        /// big scope has the gauge and CH keys itself.
+        /// The same, with the joystick's two switch keys where the gauge was (as on
+        /// COMB). For when the scope has the gauge beside its screen, or the frequency
+        /// window, which has the other switch, is in the drawer.
         case switchKeys
-        /// The scope's four keys, the joystick, and its two switch keys, for when the
-        /// frequency window and the switch on it are in the drawer.
-        case everything
     }
 
     /// nil if the joystick is in the drawer.
     public var stickPanel: StickPanel? {
         guard size(of: .stick) != nil else { return nil }
-        guard size(of: .scope) == .regular else { return .switchKeys }
-        return size(of: .frequency) == nil ? .everything : .scopeKeys
+        return size(of: .scope) == .regular && size(of: .frequency) != nil ? .scopeKeys : .switchKeys
     }
 
     /// Is the CLARITY gauge beside the scope's screen? Otherwise it's by the joystick.
