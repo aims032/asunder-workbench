@@ -7,7 +7,7 @@ import AsunderCore
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
-    @State private var showsSettings = false
+    @State private var showsSettings = ProcessInfo.processInfo.environment["SHOT"] == "settings"
     @Environment(\.scenePhase) private var scenePhase
     private let clock = AsunderClock()
 

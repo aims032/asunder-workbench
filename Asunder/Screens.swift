@@ -33,6 +33,12 @@ struct Screens: View {
                     .allowsHitTesting(page == .desk)
             }
         }
+        .onAppear {
+            let shot = ProcessInfo.processInfo.environment["SHOT"] ?? ""
+            bench.settings.stickSide = shot == "left" ? .left : .right
+            if shot == "comb" || shot == "left" { page = .comb }
+            if shot == "glide" { DispatchQueue.main.asyncAfter(deadline: .now() + 35) { page = .comb } }
+        }
         .onChange(of: page, initial: true) { _, page in
             bench.turned(to: page)
         }

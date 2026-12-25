@@ -26,7 +26,7 @@ struct RackView: View {
     /// How the parts move between the bench and COMB. They cut straight there if the
     /// phone is set to reduce motion.
     private var glide: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: CombTuning.glideSeconds)
+        reduceMotion ? nil : .easeInOut(duration: 30)
     }
 
     /// True from the moment a finger comes down until it lifts. It goes back to
