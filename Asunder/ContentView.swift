@@ -7,15 +7,18 @@ import AsunderCore
 /// Plain drawings only: the real look is Evan's artwork in Phase 4.
 struct ContentView: View {
     let bench: Bench
-    /// False while the COMB page has the scope (Screens.swift).
-    var drawsScope = true
+    @State private var showsSettings = false
     @Environment(\.scenePhase) private var scenePhase
     private let clock = AsunderClock()
 
     var body: some View {
         VStack(spacing: 0) {
             clockLine
-                .overlay(alignment: .trailing) { rackScrew.offset(x: 34) }
+                .overlay(alignment: .leading) { settingsButton.offset(x: -34) }
+                // COMB has an arrangement of its own, so the rack only opens on the bench.
+                .overlay(alignment: .trailing) {
+                    if !bench.comb.isLaidOut { rackScrew.offset(x: 34) }
+                }
                 // While you rearrange the rack, only the rack shows.
                 .opacity(bench.rack.isOpen ? 0 : 1)
                 .allowsHitTesting(!bench.rack.isOpen)
@@ -23,9 +26,12 @@ struct ContentView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 6)
 
-            RackView(bench: bench, drawsScope: drawsScope)
+            RackView(bench: bench)
         }
         .background(Look.room)
+        .sheet(isPresented: $showsSettings) {
+            SettingsView(model: bench.settings, haptics: bench.haptics)
+        }
         // The radio turns on when the app opens, and comes back on if something
         // (a call, another app's audio) stopped it while the app was away.
         // If it was turned off on purpose, it stays off until the dial is touched.
@@ -34,6 +40,21 @@ struct ContentView: View {
             // Leaving the screen: note ENTROPY and the time, so time away can count.
             if phase != .active { bench.clarity.save() }
         }
+    }
+
+    /// Opens the settings. PLACEHOLDER: a small gear at the start of the clock line.
+    /// Where settings live is Evan's to decide.
+    private var settingsButton: some View {
+        Button { showsSettings = true } label: {
+            Image(systemName: "gearshape")
+                .font(Look.engraved)
+                .foregroundStyle(Look.quietLabel)
+                .padding(16)
+                .contentShape(Rectangle())
+                .padding(-16)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Settings")
     }
 
     /// Opens the rack, to move its parts around. PLACEHOLDER: a lone screw at the

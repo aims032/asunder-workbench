@@ -38,17 +38,15 @@ struct ScopePanel: View {
     let settings: ScopeKeys
     /// Which of its parts to show.
     let layout: Layout
-    /// For the layouts that have the joystick's switch in them: called when it's flipped.
+    /// For when the joystick's switch is on its plate: called when it's flipped.
     var onFlip: () -> Void = {}
 
     enum Layout {
-        /// The rack: the screen, with the gauge and the CH keys beside it or not, and
-        /// the rest of its keys below it if the joystick's plate isn't there to hold them.
-        case screen(gauge: Bool, channels: Bool, keysBelow: Bool)
-        /// The rack: the joystick, and whatever is on the plate around it.
-        case stick(Rack.StickPanel)
-        /// The COMB page: all of it.
-        case comb
+        /// The screen, with the gauge beside it or not, and its keys below it if the
+        /// joystick's plate isn't there to hold them.
+        case screen(gauge: Bool, keysBelow: Bool)
+        /// The joystick, on this side of the plate, with the scope's keys beside it.
+        case stick(Rack.StickPanel, on: StickSide)
     }
 
     private var keys: ScopePanelState { settings.state }
@@ -70,27 +68,21 @@ struct ScopePanel: View {
 
     var body: some View {
         switch layout {
-        case .screen(let gauge, let channels, false):
-            faceplate { screenRow(gauge: gauge, channels: channels) }
-        case .screen(let gauge, let channels, true):
+        case .screen(let gauge, false):
+            faceplate { screenRow(gauge: gauge) }
+        case .screen(let gauge, true):
             faceplate {
-                screenRow(gauge: gauge, channels: channels)
+                screenRow(gauge: gauge)
                 HStack(spacing: 6) {
-                    if !channels { channelKeys }
+                    channelKeys
                     focusKey
                     triggerKey
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
             .tapsWhenReady(clarity, haptics)
-        case .stick(let around):
-            stickRow(around).tapsWhenReady(clarity, haptics)
-        case .comb:
-            faceplate {
-                screenRow(gauge: true, channels: true)
-                stickRow(.switchKeys)
-            }
-            .tapsWhenReady(clarity, haptics)
+        case .stick(let around, let side):
+            stickRow(around, side).tapsWhenReady(clarity, haptics)
         }
     }
 
@@ -100,45 +92,41 @@ struct ScopePanel: View {
             .background(Look.faceplate, in: RoundedRectangle(cornerRadius: Look.tubeCorner))
     }
 
-    /// The screen, with the gauge and CH keys standing beside it if they're there.
-    private func screenRow(gauge: Bool, channels: Bool) -> some View {
+    /// The screen, with the gauge standing beside it if it's there.
+    private func screenRow(gauge: Bool) -> some View {
         HStack(spacing: 8) {
             ScopeScreen(model: model, panel: panel)
-            if gauge || channels {
-                VStack(spacing: 6) {
-                    if gauge { ClarityGauge(state: clarity.state) }
-                    if channels { channelKeys.fixedSize(horizontal: false, vertical: true) }
-                }
-                .frame(width: Self.gaugeWidth)
-            }
+            if gauge { ClarityGauge(state: clarity.state) }
         }
     }
 
-    /// The joystick and the plate around it.
-    private func stickRow(_ around: Rack.StickPanel) -> some View {
+    /// The joystick's plate: the four keys, then the gauge or the joystick's switch,
+    /// then the joystick, against the edge of the phone. Left-handed is the mirror
+    /// image. The keys and the joystick are in the same place on the bench and on
+    /// COMB; only what's between them changes.
+    private func stickRow(_ around: Rack.StickPanel, _ side: StickSide) -> some View {
         HStack(spacing: 8) {
-            switch around {
-            case .scopeKeys:
-                // As found: the four keys, the gauge, then the joystick.
+            if side == .left {
+                joystick
+                besideStick(around)
                 fourKeys
-                ClarityGauge(state: clarity.state)
-                joystick
-            case .switchKeys:
-                // The joystick is in the middle, so either thumb reaches it. FOCUS
-                // and TRIG are on its left, and the halves of its switch on its right.
-                VStack(spacing: 6) {
-                    focusKey
-                    triggerKey
-                }
-                joystick
-                StickKeys(model: stickSwitch, onFlip: onFlip)
-            case .everything:
+            } else {
                 fourKeys
+                besideStick(around)
                 joystick
-                StickKeys(model: stickSwitch, onFlip: onFlip).frame(width: 78)
             }
         }
         .frame(height: joystick.size)
+    }
+
+    private func besideStick(_ around: Rack.StickPanel) -> some View {
+        ZStack {
+            switch around {
+            case .scopeKeys: ClarityGauge(state: clarity.state)
+            case .switchKeys: StickKeys(model: stickSwitch, onFlip: onFlip)
+            }
+        }
+        .frame(width: Self.gaugeWidth)
     }
 
     /// The gauge's own width.

@@ -144,7 +144,7 @@ final class RackTests: XCTestCase {
         for a in RackPart.allCases {
             for b in RackPart.allCases {
                 let rack = asFound.stowing(a).stowing(b)
-                let byStick = rack.stickPanel == .switchKeys || rack.stickPanel == .everything
+                let byStick = rack.stickPanel == .switchKeys
                 let count = (byStick ? 1 : 0) + (rack.switchBesideFrequency ? 1 : 0)
                 XCTAssertEqual(count, rack.size(of: .stick) == nil ? 0 : 1, "without \(a) and \(b)")
             }
@@ -165,6 +165,34 @@ final class RackTests: XCTestCase {
         XCTAssertFalse(asFound.keysUnderScope)
         XCTAssertTrue(asFound.stowing(.stick).keysUnderScope)
         XCTAssertFalse(asFound.stowing(.stick).stowing(.scope).keysUnderScope)
+    }
+
+    // MARK: COMB
+
+    func testCombIsTheSameThreePartsWithBigScreensAndNoGaps() {
+        let comb = asFound.forComb
+        XCTAssertEqual(comb.mounted.map(\.gear),
+                       [RackGear(.analyzer, .big), RackGear(.scope, .big), RackGear(.stick)])
+        XCTAssertTrue(comb.gaps.isEmpty, "the sizes in RackTuning should fill the rack")
+        XCTAssertLessThanOrEqual(comb.mounted.last!.bottom, RackTuning.slots)
+        // The gauge goes beside the screen, and the joystick's switch takes its place.
+        XCTAssertEqual(comb.stickPanel, .switchKeys)
+        XCTAssertTrue(comb.gaugeBesideScope)
+    }
+
+    func testCombKeepsYourOrder() {
+        // The joystick moved to the bottom of the bench: it's in the same slots on COMB.
+        let low = asFound.placing(RackGear(.stick), at: RackTuning.slots)!
+        XCTAssertEqual(low.forComb.mounted.last, low.mounted.last)
+        // And at the top.
+        let high = asFound.placing(RackGear(.stick), at: 0)!
+        XCTAssertEqual(high.forComb.mounted.first, high.mounted.first)
+    }
+
+    func testCombHasItsPartsEvenWhenTheyreInYourDrawer() {
+        for part in RackPart.allCases {
+            XCTAssertEqual(asFound.stowing(part).forComb, asFound.forComb, "without \(part)")
+        }
     }
 
     // MARK: Saving

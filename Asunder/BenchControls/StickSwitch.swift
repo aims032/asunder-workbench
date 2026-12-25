@@ -56,8 +56,8 @@ struct StickSwitch: View {
     }
 }
 
-/// The same switch as two keys, one above the other, for the COMB page: the lit
-/// one is what the joystick works. PLACEHOLDER words under the names.
+/// The same switch as two keys, one above the other, for beside the joystick
+/// (on COMB, for one): the lit one is what the joystick works. PLACEHOLDER words under the names.
 struct StickKeys: View {
     let model: StickSwitchModel
     let onFlip: () -> Void

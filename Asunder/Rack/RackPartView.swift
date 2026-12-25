@@ -12,8 +12,10 @@ struct RackPartView: View {
     let bench: Bench
     let gear: RackGear
     let height: CGFloat
-    /// False while the COMB page has the scope and its keys.
-    let drawsScope: Bool
+    /// The rack it's in: yours, or COMB's.
+    let rack: Rack
+    /// True while the bench is turned into COMB.
+    let isComb: Bool
 
     private let display = currentBandDisplay
     private var dial: DialModel { bench.dial }
@@ -27,13 +29,11 @@ struct RackPartView: View {
     @ViewBuilder private var part: some View {
         switch gear.part {
         case .analyzer:
-            AnalyzerPanel(model: bench.analyzer, switchboard: bench.switchboard,
-                          mark: bench.mark, haptics: bench.haptics)
+            AnalyzerPanel(bench: bench, isComb: isComb)
         case .scope:
-            scopePanel(.screen(gauge: bench.rack.rack.gaugeBesideScope, channels: gear.size == .big,
-                               keysBelow: bench.rack.rack.keysUnderScope))
+            scopePanel(.screen(gauge: rack.gaugeBesideScope, keysBelow: rack.keysUnderScope))
         case .stick:
-            scopePanel(.stick(bench.rack.rack.stickPanel ?? .switchKeys))
+            scopePanel(.stick(rack.stickPanel ?? .switchKeys, on: bench.settings.stickSide))
         case .frequency:
             frequency
         case .scales:
@@ -45,17 +45,13 @@ struct RackPartView: View {
         }
     }
 
-    @ViewBuilder private func scopePanel(_ layout: ScopePanel.Layout) -> some View {
-        if drawsScope {
-            // The joystick keeps its size, unless the phone is too short for it.
-            let stick = min(CGFloat(BenchTuning.joystickSize), height)
-            ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
-                       stickSwitch: bench.stickSwitch, haptics: bench.haptics,
-                       joystick: Joystick(bench: bench, size: stick), settings: bench.scopeKeys,
-                       layout: layout, onFlip: bench.stickSwitchFlipped)
-        } else {
-            Color.clear
-        }
+    private func scopePanel(_ layout: ScopePanel.Layout) -> some View {
+        // The joystick keeps its size, unless the phone is too short for it.
+        let stick = min(CGFloat(BenchTuning.joystickSize), height)
+        return ScopePanel(model: bench.scope, clarity: bench.clarity, trigger: bench.trigger,
+                          stickSwitch: bench.stickSwitch, haptics: bench.haptics,
+                          joystick: Joystick(bench: bench, size: stick), settings: bench.scopeKeys,
+                          layout: layout, onFlip: bench.stickSwitchFlipped)
     }
 
     private var frequency: some View {
@@ -70,7 +66,7 @@ struct RackPartView: View {
 
             // Which instrument the joystick works. Flipping it lets go of
             // whatever the stick was doing for the other one.
-            if bench.rack.rack.switchBesideFrequency {
+            if rack.switchBesideFrequency {
                 StickSwitch(model: bench.stickSwitch) { bench.stickSwitchFlipped() }
             }
         }
